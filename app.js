@@ -1,21 +1,23 @@
 import {
   toHijri, toGregorian, hijriMonthLength, gregorianMonthLength, todayUTC, gParts, gDate,
-  hijriOf, diffParts, daysBetween, moonPhase, upcomingOccasions, isSupported, ageReport, MIN_HIJRI, MAX_HIJRI,
+  hijriOf, diffParts, daysBetween, upcomingOccasions, isSupported, ageReport, MIN_HIJRI, MAX_HIJRI,
 } from './calendar.js';
+import { Astrolabe } from './astrolabe.js';
 
 const $ = (id) => document.getElementById(id);
 
 const T = {
   ar: {
-    brand: 'محوّل التاريخ', title: 'محوّل التاريخ الهجري والميلادي',
+    brand: 'ميقات', tagline: 'محوّل التاريخ الهجري والميلادي', title: 'محوّل التاريخ الهجري والميلادي',
+    occLead: 'اضغط على أي مناسبة لتحويل تاريخها.', todayMark: 'اليوم',
     fromHijri: 'من الهجري', fromGreg: 'من الميلادي', modeLabel: 'اتجاه التحويل',
     day: 'اليوم', month: 'الشهر', year: 'السنة', today: 'اليوم',
     copy: 'نسخ التاريخ', share: 'نسخ الرابط', copied: 'تم نسخ التاريخ', linkCopied: 'تم نسخ الرابط',
     occTitle: 'المناسبات القادمة',
-    occNote: 'مواعيد رمضان والعيدين حسب تقويم أم القرى، وقد تختلف يوماً حسب إعلان رؤية الهلال. اضغط على أي مناسبة لتحويل تاريخها.',
+    occNote: 'مواعيد رمضان والعيدين حسب تقويم أم القرى، وقد تختلف يوماً حسب إعلان رؤية الهلال.',
     foot1: 'التحويل حسب تقويم أم القرى المعتمد في المملكة العربية السعودية، ويغطي من ١٣٠٠ إلى ١٥٠٠ هـ. كل الحساب يتم في متصفحك ولا يُرسل أي شيء.',
     source: 'الكود المصدري على GitHub',
-    digitsLabel: 'تبديل الأرقام', themeLabel: 'تبديل الوضع الداكن',
+    digitsLabel: 'تبديل الأرقام', themeLabel: 'تبديل الوضع الليلي والنهاري',
     hijriMonths: ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'],
     gregMonths: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
     weekdays: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
@@ -60,18 +62,18 @@ const T = {
     moonNew: 'القمر في المحاق',
     occ: { ramadan: 'بداية رمضان', fitr: 'عيد الفطر', arafah: 'يوم عرفة', adha: 'عيد الأضحى', newyear: 'رأس السنة الهجرية', founding: 'يوم التأسيس', national: 'اليوم الوطني' },
     daysLeft: (n) => (n === 0 ? 'اليوم' : n === 1 ? 'غداً' : null),
-    dayWord: (n) => (n % 100 >= 3 && n % 100 <= 10 ? 'أيام' : 'يوماً'),
   },
   en: {
-    brand: 'Date Converter', title: 'Hijri ↔ Gregorian date converter',
+    brand: 'Miqat', tagline: 'Hijri ↔ Gregorian date converter', title: 'Hijri ↔ Gregorian date converter',
+    occLead: 'Select an occasion to convert its date.', todayMark: 'Today',
     fromHijri: 'From Hijri', fromGreg: 'From Gregorian', modeLabel: 'Conversion direction',
     day: 'Day', month: 'Month', year: 'Year', today: 'Today',
     copy: 'Copy date', share: 'Copy link', copied: 'Date copied', linkCopied: 'Link copied',
     occTitle: 'Upcoming occasions',
-    occNote: 'Ramadan and Eid dates follow the Umm al-Qura calendar and may shift by a day after the official moon sighting. Select an occasion to convert its date.',
+    occNote: 'Ramadan and Eid dates follow the Umm al-Qura calendar and may shift by a day after the official moon sighting.',
     foot1: 'Conversions follow the Umm al-Qura calendar used in Saudi Arabia and cover 1300–1500 AH. Everything runs in your browser; nothing is sent anywhere.',
     source: 'Source code on GitHub',
-    digitsLabel: 'Switch digits', themeLabel: 'Toggle dark mode',
+    digitsLabel: 'Switch digits', themeLabel: 'Switch between night and day',
     hijriMonths: ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu al-Qa'dah", 'Dhu al-Hijjah'],
     gregMonths: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
@@ -104,7 +106,6 @@ const T = {
     moonNew: 'New moon',
     occ: { ramadan: 'Start of Ramadan', fitr: 'Eid al-Fitr', arafah: 'Day of Arafah', adha: 'Eid al-Adha', newyear: 'Islamic New Year', founding: 'Founding Day', national: 'Saudi National Day' },
     daysLeft: (n) => (n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : null),
-    dayWord: (n) => (n === 1 ? 'day left' : 'days left'),
   },
 };
 
@@ -113,11 +114,11 @@ const store = {
   get(k, f) { try { return localStorage.getItem(k) ?? f; } catch { return f; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
-const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
 const state = {
   lang: store.get('lang', 'ar'),
   digits: store.get('digits', store.get('lang', 'ar') === 'ar' ? 'arab' : 'latn'),
-  theme: store.get('theme', prefersDark ? 'dark' : 'light'),
+  // Night is the instrument's home; 'dark'/'light' are values saved by the first version.
+  theme: ({ dark: 'night', light: 'day' })[store.get('theme', 'night')] ?? store.get('theme', 'night'),
   mode: 'h', // 'h' = input is Hijri, 'g' = input is Gregorian
   result: null,
 };
@@ -163,46 +164,36 @@ function relative(date) {
   return total > 0 ? t().after(s) : t().before(s);
 }
 
-// ---------- moon ----------
-let moonFrac = null;
-let moonAnim = 0;
-function moonPath(f) {
-  const r = 86, cx = 100, cy = 100;
-  const k = Math.cos(2 * Math.PI * f);
-  const rx = Math.abs(k) * r;
-  const waxing = f < 0.5;
-  if (waxing) {
-    const sweep = k > 0 ? 0 : 1;
-    return `M${cx},${cy - r} A${r},${r} 0 0 1 ${cx},${cy + r} A${rx},${r} 0 0 ${sweep} ${cx},${cy - r}Z`;
-  }
-  const sweep = k > 0 ? 1 : 0;
-  return `M${cx},${cy - r} A${r},${r} 0 0 0 ${cx},${cy + r} A${rx},${r} 0 0 ${sweep} ${cx},${cy - r}Z`;
-}
+// ---------- astrolabe ----------
+const astro = new Astrolabe($('astrolabe'));
+let astroStarted = false;
 function drawMoon(date) {
-  const ph = moonPhase(date);
-  const target = ph.fraction;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  cancelAnimationFrame(moonAnim);
-  if (moonFrac === null || reduce) {
-    moonFrac = target;
-    $('moonLit').setAttribute('d', moonPath(target));
-  } else {
-    const from = moonFrac;
-    let delta = target - from;
-    if (delta > 0.5) delta -= 1; else if (delta < -0.5) delta += 1;
-    const start = performance.now();
-    const step = (now) => {
-      const p = Math.min(1, (now - start) / 600);
-      const e = 1 - Math.pow(1 - p, 3);
-      moonFrac = (((from + delta * e) % 1) + 1) % 1;
-      $('moonLit').setAttribute('d', moonPath(moonFrac));
-      if (p < 1) moonAnim = requestAnimationFrame(step);
-    };
-    moonAnim = requestAnimationFrame(step);
-  }
+  const ph = astro.update(date, {
+    greg: t().gregMonths, hijri: t().hijriMonths, lang: state.lang, digits: state.digits,
+  }, { intro: !astroStarted });
+  astroStarted = true;
   const age = Math.round(ph.age);
   const pct = new Intl.NumberFormat(state.digits === 'arab' ? 'ar-u-nu-arab' : 'en-u-nu-latn', { style: 'percent' }).format(Math.round(ph.illum * 100) / 100);
   $('moonCaption').innerHTML = ph.illum < 0.02 ? t().moonNew : t().moon(plural(Math.max(1, age), 'd'), pct);
+}
+
+// ---------- stars ----------
+function drawStars() {
+  const c = $('stars');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = innerWidth, h = innerHeight;
+  c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext('2d');
+  g.scale(dpr, dpr);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const count = Math.round((w * h) / 5200);
+  for (let i = 0; i < count; i++) {
+    const x = rnd() * w, y = rnd() * h, r = rnd() < 0.93 ? rnd() * 0.9 + 0.2 : rnd() * 1.4 + 0.9;
+    g.globalAlpha = 0.25 + rnd() * 0.6 * (1 - (y / h) * 0.6);
+    g.fillStyle = rnd() < 0.15 ? '#E8CD8E' : '#F2E7CC';
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
 }
 
 // ---------- form ----------
@@ -387,34 +378,46 @@ function calcAge() {
   out.hidden = false;
 }
 
-// ---------- occasions ----------
+// ---------- occasions timeline ----------
 function renderOccasions() {
   const today = todayUTC();
   const list = upcomingOccasions(today);
-  $('occList').innerHTML = '';
+  const ol = $('occList');
+  ol.innerHTML = '';
+  const max = Math.max(...list.map((o) => daysBetween(today, o.date)), 1);
+  // Place each label by its real distance from today; stack the ones that would collide.
+  const width = $('tl').clientWidth || 1000;
+  const gap = (196 / width) * 100;
+  const rowEnds = [];
   for (const o of list) {
     const left = daysBetween(today, o.date);
+    const x = 9 + (left / max) * 84;
+    let row = rowEnds.findIndex((end) => x - end >= gap);
+    if (row === -1) { row = rowEnds.length; rowEnds.push(x); } else rowEnds[row] = x;
+
     const li = document.createElement('li');
+    li.className = 'tl-item';
+    li.style.setProperty('--x', x.toFixed(2));
+    li.style.setProperty('--row', row);
     const b = document.createElement('button');
     b.type = 'button';
-    const special = t().daysLeft(left);
-    b.innerHTML = `
-      <span>
-        <span class="occ-name"></span>
-        <span class="occ-dates"></span>
-      </span>
-      <span class="occ-count">${special ? `<b>${special}</b>` : `<b>${n(left)}</b><span>${t().dayWord(left)}</span>`}</span>`;
-    b.querySelector('.occ-name').textContent = t().occ[o.key];
-    b.querySelector('.occ-dates').textContent = hijriText(o.hijri) + (state.lang === 'ar' ? '، ' : ', ') + gregText(o.date);
+    const name = Object.assign(document.createElement('span'), { className: 'tl-name', textContent: t().occ[o.key] });
+    const dates = Object.assign(document.createElement('span'), { className: 'tl-dates' });
+    dates.append(hijriText(o.hijri), document.createElement('br'), gregText(o.date));
+    const count = Object.assign(document.createElement('span'), {
+      className: 'tl-count', textContent: t().daysLeft(left) ?? t().after(plural(left, 'd')),
+    });
+    b.append(name, dates, count);
     b.addEventListener('click', () => {
       if (state.mode === 'h') setFields(o.hijri.y, o.hijri.m, o.hijri.d);
       else { const p = gParts(o.date); setFields(p.y, p.m, p.d); }
       convert();
-      $('rBig').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      document.querySelector('.hero').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
     li.append(b);
-    $('occList').append(li);
+    ol.append(li);
   }
+  $('tl').style.setProperty('--rows', rowEnds.length);
 }
 
 // ---------- chrome ----------
@@ -422,7 +425,7 @@ function applyLang() {
   const L = t();
   document.documentElement.lang = state.lang;
   document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
-  document.title = state.lang === 'ar' ? 'محوّل التاريخ الهجري والميلادي | تقويم أم القرى' : 'Hijri ↔ Gregorian Date Converter | Umm al-Qura';
+  document.title = state.lang === 'ar' ? 'ميقات | محوّل التاريخ الهجري والميلادي' : 'Miqat | Hijri ↔ Gregorian Date Converter';
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = L[el.dataset.i18n]; });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', L[el.dataset.i18nAria]));
   $('lang').textContent = state.lang === 'ar' ? 'EN' : 'ع';
@@ -433,7 +436,8 @@ function applyDigits() {
 }
 function applyTheme() {
   document.documentElement.dataset.theme = state.theme;
-  $('theme').textContent = state.theme === 'dark' ? '☀' : '☾';
+  $('theme').textContent = state.theme === 'night' ? '☀' : '☾';
+  document.querySelector('meta[name="theme-color"]').content = state.theme === 'night' ? '#0E1F3F' : '#E6ECF2';
 }
 function rerender() {
   const { y, m, d } = readFields();
@@ -455,7 +459,9 @@ $('lang').addEventListener('click', () => {
   rerender();
 });
 $('digits').addEventListener('click', () => { state.digits = state.digits === 'arab' ? 'latn' : 'arab'; store.set('digits', state.digits); rerender(); });
-$('theme').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; store.set('theme', state.theme); applyTheme(); });
+$('theme').addEventListener('click', () => { state.theme = state.theme === 'night' ? 'day' : 'night'; store.set('theme', state.theme); applyTheme(); });
+let resizeTimer;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { drawStars(); renderOccasions(); }, 150); });
 $('modeH').addEventListener('click', () => state.mode !== 'h' && setMode('h'));
 $('modeG').addEventListener('click', () => state.mode !== 'g' && setMode('g'));
 $('today').addEventListener('click', setToday);
@@ -501,7 +507,7 @@ if (!isSupported()) {
   $('unsupported').hidden = false;
   $('unsupported').textContent = 'متصفحك لا يدعم تقويم أم القرى، حدّثه للحصول على نتائج دقيقة. Your browser lacks Umm al-Qura support; please update it.';
 }
-applyTheme(); applyLang(); applyDigits();
+applyTheme(); applyLang(); applyDigits(); drawStars();
 
 const params = new URLSearchParams(location.search);
 const parse = (s) => (s && /^\d{4}-\d{1,2}-\d{1,2}$/.test(s) ? s.split('-').map(Number) : null);

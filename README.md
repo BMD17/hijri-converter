@@ -1,10 +1,17 @@
-# محوّل التاريخ الهجري والميلادي
+# ميقات: محوّل التاريخ الهجري والميلادي
 
 **🌙 جرّبه مباشرة: https://bmd17.github.io/hijri-converter/**
 
 أداة مجانية تحوّل التاريخ من الهجري إلى الميلادي والعكس حسب **تقويم أم القرى** المعتمد في السعودية. تشتغل من المتصفح بدون تثبيت ولا تسجيل.
 
 ![لقطة شاشة](docs/screenshot.png)
+
+## التصميم
+الواجهة مبنية على **الأسطرلاب**، أداة علم الميقات اللي كان الفلكيون المسلمون يحسبون بها الأوقات والتقاويم:
+- حلقة خارجية للشهور الميلادية، وحلقة داخلية للشهور الهجرية بأطوالها الحقيقية (٢٩ أو ٣٠ يوماً)
+- لما يتغيّر التاريخ تدور الحلقتان حتى يقف اليوم المختار تحت المؤشر النحاسي
+- في المركز قمر بملمس واقعي يتغيّر طوره، وحوله ٢٨ علامة لمنازل القمر مع مؤشر لعمر القمر
+- خط الرقعة للتواريخ الكبيرة، ووضع ليلي (لازوردي ونحاسي) ووضع نهاري
 
 ## المميزات
 - تحويل فوري بالاتجاهين أثناء الكتابة، بدون زر "تحويل"
@@ -14,12 +21,12 @@
 - **حاسبة العمر**: عمرك بالهجري والميلادي معاً، وكم يوم عشت، ومتى يوم ميلادك القادم بكل تقويم
 - المناسبات القادمة مع عدّ تنازلي: رمضان، العيدين، يوم عرفة، رأس السنة الهجرية، يوم التأسيس، واليوم الوطني
 - نسخ التاريخ ورابط مشاركة يفتح على نفس التاريخ (`?h=1448-09-01` أو `?g=2027-02-08`)
-- عربي وإنجليزي، أرقام عربية أو إنجليزية، ووضع داكن
-- بدون تتبع ولا كوكيز، وكل الحساب داخل متصفحك
+- عربي وإنجليزي، أرقام عربية أو إنجليزية، ووضع ليلي ونهاري
+- بدون تتبع ولا كوكيز، والخطوط مستضافة داخل المشروع، فما يتصل الموقع بأي جهة خارجية
 
-| الوضع الداكن | الجوال |
+| الوضع النهاري | الجوال |
 |---|---|
-| ![داكن](docs/screenshot-dark.png) | ![جوال](docs/screenshot-mobile.png) |
+| ![نهاري](docs/screenshot-day.png) | ![جوال](docs/screenshot-mobile.png) |
 
 ![حاسبة العمر](docs/screenshot-age.png)
 
@@ -42,6 +49,8 @@ npm test                      # اختبارات الدقة (Node 20+)
 | الملف | الوصف |
 |---|---|
 | `index.html` | الواجهة والتصميم |
+| `astrolabe.js` | رسم الأسطرلاب وتحريك الحلقتين والقمر |
+| `fonts.css`, `fonts/` | الخطوط (الرقعة، IBM Plex Sans Arabic، Cormorant Garamond) برخصة OFL |
 | `calendar.js` | منطق التحويل (دوال نقية قابلة لإعادة الاستخدام) |
 | `app.js` | ربط الواجهة |
 | `tests/` | اختبارات `node --test` |
@@ -54,13 +63,13 @@ npm test                      # اختبارات الدقة (Node 20+)
 
 **Live: https://bmd17.github.io/hijri-converter/**
 
-A free, zero-dependency Hijri ↔ Gregorian date converter that follows the **Umm al-Qura** calendar used in Saudi Arabia.
+**Miqat** is a free, zero-dependency Hijri ↔ Gregorian date converter, designed as a working brass astrolabe: the Gregorian and Hijri month rings turn to bring your date under the pointer, with the moon's real phase at the centre. It's that follows the **Umm al-Qura** calendar used in Saudi Arabia.
 
 - Converts instantly in both directions and rejects days that don't exist (for example the 30th of a 29-day month)
 - Moon phase drawing, time from today, and upcoming occasions with countdowns
 - **Age calculator**: your age in both calendars, days lived, and your next Hijri and Gregorian birthdays
 - Copy the result or a shareable link (`?h=1448-09-01` / `?g=2027-02-08`)
-- Arabic and English, Arabic-Indic or Western digits, dark mode
+- Arabic and English, Arabic-Indic or Western digits, night and day themes
 - No tracking, no cookies, and everything runs in your browser
 
 Built on the browser's `Intl` `islamic-umalqura` calendar, so there is no lookup table to maintain. Supported range: 1300–1500 AH (1882–2077 CE). Run `npm test` for the accuracy suite.
