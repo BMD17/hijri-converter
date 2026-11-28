@@ -1,2 +1,7 @@
 node_modules/
 .DS_Store
+test-results/
+playwright-report/
+*.tgz
+.lighthouseci/
+_site/

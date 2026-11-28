@@ -1,9 +1,61 @@
 {
-  "name": "hijri-converter",
+  "name": "miqat",
   "version": "1.0.0",
-  "private": true,
+  "description": "Hijri (Umm al-Qura) ↔ Gregorian dates: conversion, validation, date arithmetic, age, Islamic and Saudi occasions, and .ics export. Zero dependencies; built on the runtime's Intl calendar.",
   "type": "module",
-  "description": "Hijri (Umm al-Qura) <-> Gregorian date converter",
-  "scripts": { "test": "node --test tests/*.test.mjs" },
-  "license": "MIT"
+  "main": "./calendar.js",
+  "types": "./calendar.d.ts",
+  "exports": {
+    ".": {
+      "types": "./calendar.d.ts",
+      "default": "./calendar.js"
+    },
+    "./ics": {
+      "types": "./ics.d.ts",
+      "default": "./ics.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "calendar.js",
+    "calendar.d.ts",
+    "ics.js",
+    "ics.d.ts",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "e2e": "playwright test",
+    "serve": "python3 -m http.server 4173"
+  },
+  "keywords": [
+    "hijri",
+    "umm al-qura",
+    "umalqura",
+    "islamic calendar",
+    "gregorian",
+    "date converter",
+    "ramadan",
+    "saudi",
+    "التقويم الهجري",
+    "أم القرى"
+  ],
+  "homepage": "https://bmd17.github.io/hijri-converter/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BMD17/hijri-converter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/BMD17/hijri-converter/issues"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1"
+  }
 }

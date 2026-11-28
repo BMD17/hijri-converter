@@ -67,8 +67,16 @@ export function toGregorian(hy, hm, hd) {
   return null;
 }
 
+const monthLengths = new Map();
+/** 29 or 30, per Umm al-Qura. Memoised: the calendar grid and the rings ask for it often. */
 export function hijriMonthLength(hy, hm) {
-  return toGregorian(hy, hm, 30) ? 30 : 29;
+  const key = hy * 13 + hm;
+  let len = monthLengths.get(key);
+  if (len === undefined) {
+    len = toGregorian(hy, hm, 30) ? 30 : 29;
+    monthLengths.set(key, len);
+  }
+  return len;
 }
 
 export function gregorianMonthLength(y, m) {
@@ -132,28 +140,93 @@ export function moonPhase(date) {
   return { age, illum, waxing: age < SYNODIC / 2, fraction: age / SYNODIC };
 }
 
-/** Next occurrence (today included) of each occasion after `from`. */
+// ---------- date arithmetic ----------
+
+export const addDays = (date, n) => new Date(date.getTime() + n * DAY);
+
+/** Same day n Gregorian months later (day clamped: 31 Jan + 1 month = 28/29 Feb). Null outside the range. */
+export function addGregorianMonths(date, n) {
+  const total = date.getUTCFullYear() * 12 + date.getUTCMonth() + n;
+  const y = Math.floor(total / 12), m = (total % 12) + 1;
+  const r = utc(y, m, Math.min(date.getUTCDate(), gregorianMonthLength(y, m)));
+  return inRange(r) ? r : null;
+}
+
+/** Same day n Hijri months later (30th clamped to 29th when needed). Null outside 1300–1500 AH. */
+export function addHijriMonthsToDate(date, n) {
+  const h = addHijriMonths(hijriOf(date), n);
+  return toGregorian(h.y, h.m, h.d);
+}
+
+/** Days in [from, to) that are not weekend days (Saudi weekend: Friday 5, Saturday 6). */
+export function countWorkingDays(from, to, weekend = [5, 6]) {
+  const [a, b] = from <= to ? [from, to] : [to, from];
+  const total = daysBetween(a, b);
+  let count = Math.floor(total / 7) * (7 - weekend.length);
+  const start = a.getUTCDay();
+  for (let i = 0; i < total % 7; i++) if (!weekend.includes((start + i) % 7)) count++;
+  return count;
+}
+
+/** First day, length and weekday offset of a month in either calendar (null if out of range). */
+export function monthGrid(cal, y, m) {
+  const first = cal === 'h' ? toGregorian(y, m, 1) : utc(y, m, 1);
+  if (!first || !inRange(first)) return null;
+  const len = cal === 'h' ? hijriMonthLength(y, m) : gregorianMonthLength(y, m);
+  return { first, len, offset: first.getUTCDay() };
+}
+
+// ---------- occasions ----------
+
+/**
+ * Yearly occasions on a Hijri or Gregorian date. `m: null` repeats every Hijri month.
+ * `span` is the length in days for occasions that last more than one day.
+ */
+export const OCCASIONS = [
+  { key: 'ramadan', cal: 'h', m: 9, d: 1 },
+  { key: 'lastTen', cal: 'h', m: 9, d: 21, span: (y) => hijriMonthLength(y, 9) - 20 },
+  { key: 'fitr', cal: 'h', m: 10, d: 1 },
+  { key: 'dhulHijjahTen', cal: 'h', m: 12, d: 1, span: 10 },
+  { key: 'arafah', cal: 'h', m: 12, d: 9 },
+  { key: 'adha', cal: 'h', m: 12, d: 10 },
+  { key: 'newyear', cal: 'h', m: 1, d: 1 },
+  { key: 'ashura', cal: 'h', m: 1, d: 10 },
+  { key: 'whiteDays', cal: 'h', m: null, d: 13, span: 3 },
+  { key: 'founding', cal: 'g', m: 2, d: 22 },
+  { key: 'flag', cal: 'g', m: 3, d: 11 },
+  { key: 'national', cal: 'g', m: 9, d: 23 },
+];
+
+/** The next `count` occurrences of occasion `o` that have not ended before `from`. */
+export function occurrences(o, from, count = 1) {
+  const out = [];
+  const spanOf = (y) => (typeof o.span === 'function' ? o.span(y) : o.span ?? 1);
+  if (o.cal === 'g') {
+    for (let y = from.getUTCFullYear() - 1; out.length < count; y++) {
+      const g = utc(y, o.m, o.d);
+      if (g > MAX_DATE) break;
+      if (g >= from) out.push({ key: o.key, date: g, hijri: hijriOf(g), days: 1 });
+    }
+    return out;
+  }
+  const start = hijriOf(from);
+  let y = start.y - (o.m == null ? 0 : 1), m = o.m ?? start.m;
+  if (o.m == null) { m -= 1; if (m < 1) { m = 12; y -= 1; } }
+  for (let guard = 0; out.length < count && guard < 2400; guard++) {
+    if (y > MAX_HIJRI.y) break;
+    const g = toGregorian(y, m, o.d);
+    if (g) {
+      const days = spanOf(y);
+      if (addDays(g, days - 1) >= from) out.push({ key: o.key, date: g, hijri: { y, m, d: o.d }, days });
+    }
+    if (o.m == null) { m += 1; if (m > 12) { m = 1; y += 1; } } else y += 1;
+  }
+  return out;
+}
+
+/** The next occurrence of every occasion (ongoing ones included), soonest first. */
 export function upcomingOccasions(from) {
-  const h = hijriOf(from);
-  const list = [];
-  const hijriEvents = [
-    ['ramadan', 9, 1], ['fitr', 10, 1], ['arafah', 12, 9], ['adha', 12, 10], ['newyear', 1, 1],
-  ];
-  for (const [key, m, d] of hijriEvents) {
-    for (const y of [h.y, h.y + 1]) {
-      const g = toGregorian(y, m, d);
-      if (g && g >= from) { list.push({ key, date: g, hijri: { y, m, d } }); break; }
-    }
-  }
-  const gregEvents = [['founding', 2, 22], ['national', 9, 23]];
-  const gy = from.getUTCFullYear();
-  for (const [key, m, d] of gregEvents) {
-    for (const y of [gy, gy + 1]) {
-      const g = utc(y, m, d);
-      if (g >= from) { list.push({ key, date: g, hijri: hijriOf(g) }); break; }
-    }
-  }
-  return list.sort((a, b) => a.date - b.date);
+  return OCCASIONS.flatMap((o) => occurrences(o, from, 1)).sort((a, b) => a.date - b.date);
 }
 
 // ---------- age ----------

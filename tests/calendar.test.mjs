@@ -71,10 +71,31 @@ test('moon is new-ish at the start of a Hijri month and full mid-month', () => {
 test('occasions are upcoming and sorted', () => {
   const from = gDate(2026, 11, 28);
   const list = upcomingOccasions(from);
-  assert.equal(list.length, 7);
-  for (const o of list) assert.ok(o.date >= from);
-  assert.equal(list[0].key, 'ramadan');
+  assert.equal(list.length, 12);
+  for (const o of list) assert.ok(addDays(o.date, o.days - 1) >= from);
+  for (let i = 1; i < list.length; i++) assert.ok(list[i].date >= list[i - 1].date);
+  assert.equal(list[0].key, 'whiteDays');
+  assert.equal(iso(list[0].date), '2026-12-22'); // 13 Rajab 1448
   assert.equal(iso(list.find((o) => o.key === 'ramadan').date), '2027-02-08');
+  assert.equal(iso(list.find((o) => o.key === 'flag').date), '2027-03-11');
+  assert.equal(list.find((o) => o.key === 'lastTen').days, hijriMonthLength(1448, 9) - 20);
+});
+
+test('ongoing occasions stay listed until they end', () => {
+  const g = toGregorian(1448, 7, 14); // middle of the white days
+  const w = upcomingOccasions(g).find((o) => o.key === 'whiteDays');
+  assert.deepEqual(w.hijri, { y: 1448, m: 7, d: 13 });
+  const after = upcomingOccasions(toGregorian(1448, 7, 16)).find((o) => o.key === 'whiteDays');
+  assert.deepEqual(after.hijri, { y: 1448, m: 8, d: 13 });
+});
+
+test('occurrences over several years', () => {
+  const ram = occurrences(OCCASIONS.find((o) => o.key === 'ramadan'), gDate(2026, 11, 28), 5);
+  assert.deepEqual(ram.map((o) => o.hijri.y), [1448, 1449, 1450, 1451, 1452]);
+  const nat = occurrences(OCCASIONS.find((o) => o.key === 'national'), gDate(2026, 11, 28), 3);
+  assert.deepEqual(nat.map((o) => iso(o.date)), ['2027-09-23', '2028-09-23', '2029-09-23']);
+  // stops at the end of the supported range instead of looping
+  assert.ok(occurrences(OCCASIONS.find((o) => o.key === 'ramadan'), gDate(2077, 1, 1), 10).length < 10);
 });
 
 test('diffParts', () => {
@@ -135,7 +156,40 @@ test('age: Hijri birthday on the 30th falls back to the 29th', () => {
   assert.fail('no case found');
 });
 
-import { validateDate } from '../calendar.js';
+import { validateDate, addDays, addGregorianMonths, addHijriMonthsToDate, countWorkingDays, monthGrid, OCCASIONS, occurrences } from '../calendar.js';
+
+test('adding months in both calendars clamps the day', () => {
+  assert.equal(iso(addGregorianMonths(gDate(2027, 1, 31), 1)), '2027-02-28');
+  assert.equal(iso(addGregorianMonths(gDate(2028, 1, 31), 1)), '2028-02-29');
+  assert.equal(iso(addGregorianMonths(gDate(2026, 11, 28), -12)), '2025-11-28');
+  assert.equal(addGregorianMonths(gDate(2077, 11, 1), 1), null);
+  const h = hijriOf(addHijriMonthsToDate(toGregorian(1448, 6, 18), 3));
+  assert.deepEqual(h, { y: 1448, m: 9, d: 18 });
+  // 30 Jumada I 1448 + 1 month -> Jumada II has 29 days -> 29th
+  assert.equal(hijriMonthLength(1448, 5), 30);
+  assert.deepEqual(hijriOf(addHijriMonthsToDate(toGregorian(1448, 5, 30), 1)), { y: 1448, m: 6, d: 29 });
+  assert.equal(addHijriMonthsToDate(toGregorian(1500, 12, 1), 1), null);
+});
+
+test('working days skip Friday and Saturday', () => {
+  // Sun 29 Nov 2026 .. Sun 6 Dec 2026 (7 days) -> 5 working days
+  assert.equal(countWorkingDays(gDate(2026, 11, 29), gDate(2026, 12, 6)), 5);
+  assert.equal(countWorkingDays(gDate(2026, 11, 27), gDate(2026, 11, 29)), 0); // Fri, Sat
+  assert.equal(countWorkingDays(gDate(2026, 12, 6), gDate(2026, 11, 29)), 5); // order doesn't matter
+  // brute-force check over a long span
+  let n = 0;
+  for (let d = gDate(2026, 1, 1); d < gDate(2027, 1, 1); d = addDays(d, 1)) if (![5, 6].includes(d.getUTCDay())) n++;
+  assert.equal(countWorkingDays(gDate(2026, 1, 1), gDate(2027, 1, 1)), n);
+});
+
+test('month grid', () => {
+  const g = monthGrid('h', 1448, 9);
+  assert.equal(iso(g.first), '2027-02-08');
+  assert.equal(g.offset, 1); // Monday
+  assert.equal(g.len, hijriMonthLength(1448, 9));
+  assert.deepEqual(monthGrid('g', 2026, 2).len, 28);
+  assert.equal(monthGrid('h', 1501, 1), null);
+});
 
 test('NaN and non-integer input never reaches Intl', () => {
   assert.equal(toGregorian(1448, NaN, 15), null);

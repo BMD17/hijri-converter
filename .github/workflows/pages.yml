@@ -12,22 +12,50 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test:
+  unit:
+    name: Unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+        with: { node-version: 22 }
       - run: npm test
 
+  e2e:
+    name: Interface tests (Playwright + axe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }
+
+  lighthouse:
+    name: Lighthouse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: ./scripts/build.sh
+      - run: npx -y @lhci/cli@0.14.x autorun
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: lighthouse-report, path: .lighthouseci, retention-days: 14 }
+
   deploy:
+    name: Deploy
     if: github.event_name != 'pull_request'
-    needs: test
+    needs: [unit, e2e, lighthouse]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -35,10 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Collect site files
-        run: |
-          mkdir _site
-          cp -r index.html app.js calendar.js astrolabe.js i18n.js og.png fonts .nojekyll _site/
+      - run: ./scripts/build.sh "${GITHUB_SHA::8}"
       - uses: actions/upload-pages-artifact@v3
       - id: deployment
         uses: actions/deploy-pages@v4

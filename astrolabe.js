@@ -2,13 +2,14 @@
 // turn so the chosen day sits under the fixed pointer, with the moon's phase at the centre.
 //
 // It is built as four stacked SVG layers so motion stays cheap:
-//   base   plate, scales and the filtered moon texture (painted once)
+//   base   plate and scales (painted once); the moon's surface is an <img> above it
 //   ringG  Gregorian months  } turned with a CSS transform on the <svg> element itself,
 //   ringH  Hijri months      } so the compositor rotates them without repainting anything
 //   top    moon shadow, age marker and pointer (a few plain paths)
 import { toGregorian, hijriMonthLength, hijriOf, daysBetween, gDate, moonPhase } from './calendar.js';
 
 const NS = 'http://www.w3.org/2000/svg';
+export const MOON_TEXTURE = 'icons/moon.webp';
 const C = 300;
 const R = { plate: 296, gOut: 290, gIn: 250, hOut: 244, hIn: 198, scaleOut: 190, scaleIn: 166, moon: 150 };
 
@@ -60,6 +61,33 @@ export function shortestTurn(cur, target) {
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/**
+ * Where everything sits on the two rings for date `g`: month spans in days from the start of
+ * each year, year lengths, and how far each ring must turn to bring `g` under the pointer.
+ * Shared by the live instrument and the share-image card.
+ */
+export function ringLayout(g) {
+  const h = hijriOf(g);
+  const gy = g.getUTCFullYear();
+  const jan1 = gDate(gy, 1, 1);
+  const gLen = daysBetween(jan1, gDate(gy + 1, 1, 1));
+  const greg = Array.from({ length: 12 }, (_, i) => ({
+    start: daysBetween(jan1, gDate(gy, i + 1, 1)),
+    end: daysBetween(jan1, i === 11 ? gDate(gy + 1, 1, 1) : gDate(gy, i + 2, 1)),
+  }));
+  const lens = Array.from({ length: 12 }, (_, i) => hijriMonthLength(h.y, i + 1));
+  const hLen = lens.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  const hijri = lens.map((len) => { const m = { start: acc, end: acc + len }; acc += len; return m; });
+  const hStart = toGregorian(h.y, 1, 1);
+  return {
+    h, gLen, hLen, greg, hijri,
+    gDeg: (daysBetween(jan1, g) / gLen) * 360,
+    hDeg: (daysBetween(hStart, g) / hLen) * 360,
+  };
+}
+export const RADII = R;
+
 export class Astrolabe {
   constructor(container) {
     this.root = container;
@@ -70,35 +98,31 @@ export class Astrolabe {
     this.build();
   }
 
-  layer(cls, parent = this.root) {
-    return el('svg', { viewBox: '0 0 600 600', class: `a-layer ${cls}`, 'aria-hidden': 'true', focusable: 'false' }, parent);
+  layer(cls, parent = this.root, before = null) {
+    const svg = el('svg', { viewBox: '0 0 600 600', class: `a-layer ${cls}`, 'aria-hidden': 'true', focusable: 'false' });
+    parent.insertBefore(svg, before);
+    return svg;
   }
 
   build() {
+    // The moon's surface is an <img> already in the page (so the browser fetches and paints it
+    // before any script runs); the SVG layers are built around it.
+    let moon = this.root.querySelector('.a-moon');
+    if (!moon) {
+      moon = Object.assign(document.createElement('img'), { className: 'a-moon', src: MOON_TEXTURE, alt: '' });
+    }
     this.root.textContent = '';
+    this.root.append(moon);
 
-    // ---- base: plate, lunar scale, moon texture (static, painted once) ----
-    const base = this.layer('a-base');
+    // ---- base: plate and lunar scale (static, painted once) ----
+    const base = this.layer('a-base', this.root, moon); // under the moon
     el('defs', {}, base).innerHTML = `
       <radialGradient id="aPlate" cx="50%" cy="42%" r="60%">
         <stop offset="0" class="a-plate-0"/><stop offset="1" class="a-plate-1"/>
       </radialGradient>
-      <radialGradient id="aMoon" cx="42%" cy="38%" r="70%">
-        <stop offset="0" stop-color="#FBF3DD"/><stop offset=".7" stop-color="#E9DAB4"/><stop offset="1" stop-color="#CDBA8C"/>
-      </radialGradient>
-      <filter id="aMaria" x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="4" seed="11"/>
-        <feColorMatrix values="0 0 0 0 .55  0 0 0 0 .49  0 0 0 0 .36  0 0 0 -2.2 1.25"/>
-        <feGaussianBlur stdDeviation="1.4"/>
-      </filter>
-      <filter id="aGrain" x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/>
-        <feColorMatrix values="0 0 0 0 .4  0 0 0 0 .35  0 0 0 0 .25  0 0 0 .18 0"/>
-      </filter>
-      <radialGradient id="aShade" cx="50%" cy="50%" r="50%">
-        <stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/>
-      </radialGradient>
-      <clipPath id="aMoonClip"><circle cx="${C}" cy="${C}" r="${R.moon}"/></clipPath>
+      <clipPath id="aGripClip" clipPathUnits="objectBoundingBox">
+        <path clip-rule="evenodd" d="M.0067,.5a.4933,.4933 0 1,0 .9866,0a.4933,.4933 0 1,0 -.9866,0Z M.17,.5a.33,.33 0 1,0 .66,0a.33,.33 0 1,0 -.66,0Z"/>
+      </clipPath>
       <radialGradient id="aGlow" cx="50%" cy="50%" r="50%">
         <stop offset=".55" stop-color="#F3E3B5" stop-opacity=".22"/><stop offset="1" stop-color="#F3E3B5" stop-opacity="0"/>
       </radialGradient>`;
@@ -112,15 +136,8 @@ export class Astrolabe {
       el('circle', { cx: f2(x), cy: f2(y), r: i % 7 === 0 ? 2.6 : 1.4, class: 'a-dot' }, base);
     }
     el('circle', { cx: C, cy: C, r: R.moon + 26, fill: 'url(#aGlow)', class: 'a-moonglow' }, base);
-    const moon = el('g', { 'clip-path': 'url(#aMoonClip)' }, base);
-    el('circle', { cx: C, cy: C, r: R.moon, fill: 'url(#aMoon)' }, moon);
-    el('rect', { x: C - R.moon, y: C - R.moon, width: R.moon * 2, height: R.moon * 2, filter: 'url(#aMaria)' }, moon);
-    for (const [dx, dy, rr] of [[-48, 62, 13], [36, -54, 9], [62, 38, 7], [-20, -86, 6], [-80, -10, 8], [14, 92, 5], [88, -20, 5]]) {
-      el('circle', { cx: C + dx, cy: C + dy, r: rr, class: 'a-crater' }, moon);
-      el('circle', { cx: C + dx - rr * 0.18, cy: C + dy - rr * 0.18, r: rr * 0.8, class: 'a-crater-in' }, moon);
-    }
-    el('rect', { x: C - R.moon, y: C - R.moon, width: R.moon * 2, height: R.moon * 2, filter: 'url(#aGrain)' }, moon);
-    el('circle', { cx: C, cy: C, r: R.moon, fill: 'url(#aShade)' }, moon);
+    // The surface itself is the pre-rendered icons/moon.webp <img> above this layer: computing
+    // its noise filters live cost a few hundred milliseconds on phones at every load.
 
     // ---- rings: turned as whole layers ----
     // A rotated square pokes its corners outside the page and would make it scroll sideways,
@@ -140,6 +157,60 @@ export class Astrolabe {
     el('path', { d: `M${C - 9},${C - R.plate - 2} L${C + 9},${C - R.plate - 2} L${C},${C - R.hIn + 6} Z`, class: 'a-window' }, top);
     el('line', { x1: C, y1: C - R.plate + 2, x2: C, y2: C - R.hIn + 4, class: 'a-needle' }, top);
     el('circle', { cx: C, cy: C - R.plate + 4, r: 6, class: 'a-jewel' }, top);
+
+    // ---- grip: an invisible annulus over the two rings that takes the drag ----
+    // Only the ring band catches touches, so the page still scrolls when you swipe the moon.
+    this.grip = document.createElement('div');
+    this.grip.className = 'a-grip';
+    this.root.append(this.grip);
+  }
+
+  /**
+   * Let the person turn the rings by hand.
+   * onScrub(date) fires each time the turned ring passes a day; onEnd() when the drag stops.
+   */
+  enableScrub({ getDate, onScrub, onEnd }) {
+    const g = this.grip;
+    const centre = () => {
+      const r = this.root.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, size: r.width };
+    };
+    const angleOf = (e, c) => (Math.atan2(e.clientY - c.y, e.clientX - c.x) * 180) / Math.PI;
+    g.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const c = centre();
+      const radius = (Math.hypot(e.clientX - c.x, e.clientY - c.y) / c.size) * 600;
+      // Outer band turns the Gregorian ring (a year per turn), inner band the Hijri ring.
+      const ring = radius > (R.gIn + R.hOut) / 2 ? 'g' : 'h';
+      this.drag = { id: e.pointerId, c, ring, last: angleOf(e, c), turned: 0, days: 0, base: getDate() };
+      g.setPointerCapture(e.pointerId);
+      this.root.classList.add('dragging', `dragging-${ring}`);
+      e.preventDefault();
+    });
+    g.addEventListener('pointermove', (e) => {
+      const d = this.drag;
+      if (!d || e.pointerId !== d.id) return;
+      const a = angleOf(e, d.c);
+      let step = a - d.last;
+      if (step > 180) step -= 360; else if (step < -180) step += 360;
+      d.last = a;
+      d.turned += step;
+      // Turning a ring clockwise brings earlier days under the pointer, like a real dial.
+      const len = d.ring === 'g' ? this.gLen : this.hLen;
+      const days = Math.round((-d.turned / 360) * len);
+      if (days !== d.days) {
+        d.days = days;
+        onScrub(new Date(d.base.getTime() + days * 86400000));
+      }
+    });
+    const end = (e) => {
+      if (!this.drag || e.pointerId !== this.drag.id) return;
+      this.drag = null;
+      this.root.classList.remove('dragging', 'dragging-g', 'dragging-h');
+      onEnd();
+    };
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end);
   }
 
   buildRings(g, h, names) {
@@ -212,13 +283,16 @@ export class Astrolabe {
     }));
   }
 
-  /** Show date `g`. `names` holds the month names for the current language. */
-  update(g, names, { intro = false } = {}) {
+  /**
+   * Show date `g`. `names` holds the month names for the current language.
+   * `instant` skips the easing (used while the rings are being dragged).
+   */
+  update(g, names, { intro = false, instant = false } = {}) {
     const h = hijriOf(g);
     this.buildRings(g, h, names);
     const gDeg = (daysBetween(this.jan1, g) / this.gLen) * 360;
     const hDeg = (daysBetween(this.hStart, g) / this.hLen) * 360;
-    const reduce = reducedMotion();
+    const reduce = reducedMotion() || instant;
     this.angG = shortestTurn(this.angG, -gDeg);
     this.angH = shortestTurn(this.angH, -hDeg);
     this.spin(intro && !reduce);
