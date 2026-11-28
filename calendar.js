@@ -32,8 +32,11 @@ export function inRange(date) {
   return date >= MIN_DATE && date <= MAX_DATE;
 }
 
+const isInt = (...xs) => xs.every(Number.isInteger);
+
 /** Gregorian -> Hijri. Returns {y,m,d} or null if out of range / invalid. */
 export function toHijri(y, m, d) {
+  if (!isInt(y, m, d)) return null;
   const date = utc(y, m, d);
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
   if (!inRange(date)) return null;
@@ -42,6 +45,8 @@ export function toHijri(y, m, d) {
 
 /** Hijri -> Gregorian. Returns a Date (12:00 UTC) or null if that Hijri day doesn't exist. */
 export function toGregorian(hy, hm, hd) {
+  // Guard first: NaN slips through plain comparisons and would reach Intl as an invalid date.
+  if (!isInt(hy, hm, hd)) return null;
   if (hm < 1 || hm > 12 || hd < 1 || hd > 30) return null;
   if (hy < MIN_HIJRI.y || hy > MAX_HIJRI.y) return null;
   // Estimate from the mean lunar year, then walk to the exact day.
@@ -49,13 +54,15 @@ export function toGregorian(hy, hm, hd) {
   const approxDays = (hy - 1) * 354.36707 + (hm - 1) * 29.530589 + (hd - 1);
   let t = new Date(epoch + Math.round(approxDays) * DAY);
   const target = ord({ y: hy, m: hm, d: hd });
+  let cur = ord(hijriOf(t));
   for (let i = 0; i < 60; i++) {
-    const cur = ord(hijriOf(t));
     if (cur === target) return t;
-    t = new Date(t.getTime() + (cur < target ? DAY : -DAY));
-    // Day 30 of a 29-day month: we jump from 29 straight to the next month's 1.
+    const forward = cur < target;
+    t = new Date(t.getTime() + (forward ? DAY : -DAY));
     const next = ord(hijriOf(t));
-    if ((cur < target && next > target) || (cur > target && next < target)) return null;
+    // Day 30 of a 29-day month: the walk jumps from the 29th straight to the next month's 1st.
+    if ((forward && next > target) || (!forward && next < target)) return null;
+    cur = next;
   }
   return null;
 }
@@ -66,6 +73,29 @@ export function hijriMonthLength(hy, hm) {
 
 export function gregorianMonthLength(y, m) {
   return utc(y, m + 1, 0).getUTCDate();
+}
+
+/**
+ * Validate a typed date in either calendar.
+ * Returns { g, h } on success, or { error, field?, len? } where error is one of:
+ * 'empty' (day or year missing), 'month', 'day', 'monthLength' (day past the month's end),
+ * 'range' (outside 1300–1500 AH / 12 Nov 1882 – 16 Nov 2077).
+ */
+export function validateDate(mode, { y, m, d }) {
+  if (!Number.isFinite(d) || !Number.isFinite(y)) return { error: 'empty' };
+  if (!isInt(m) || m < 1 || m > 12) return { error: 'month', field: 'm' };
+  if (!isInt(d) || d < 1 || d > 31) return { error: 'day', field: 'd' };
+  if (mode === 'h') {
+    if (!isInt(y) || y < MIN_HIJRI.y || y > MAX_HIJRI.y) return { error: 'range', field: 'y' };
+    const len = hijriMonthLength(y, m);
+    if (d > len) return { error: d > 30 ? 'day' : 'monthLength', field: 'd', len };
+    return { g: toGregorian(y, m, d), h: { y, m, d } };
+  }
+  if (!isInt(y)) return { error: 'range', field: 'y' };
+  const len = gregorianMonthLength(y, m);
+  if (d > len) return { error: 'monthLength', field: 'd', len };
+  const h = toHijri(y, m, d);
+  return h ? { g: utc(y, m, d), h } : { error: 'range', field: 'y' };
 }
 
 export function todayUTC() {

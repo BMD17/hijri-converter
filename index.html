@@ -3,16 +3,129 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ميقات | محوّل التاريخ الهجري والميلادي</title>
 <meta name="description" content="ميقات: حوّل التاريخ من الهجري إلى الميلادي والعكس حسب تقويم أم القرى، واحسب عمرك بالتقويمين، وتابع المناسبات القادمة. مجاني وبدون تسجيل.">
 <meta property="og:title" content="ميقات | محوّل التاريخ الهجري والميلادي">
 <meta property="og:description" content="أسطرلاب يحوّل التاريخ بين الهجري والميلادي حسب تقويم أم القرى.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://bmd17.github.io/hijri-converter/">
+<meta property="og:image" content="https://bmd17.github.io/hijri-converter/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="أسطرلاب نحاسي يحوّل التاريخ بين الهجري والميلادي">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://bmd17.github.io/hijri-converter/">
 <meta name="theme-color" content="#0E1F3F">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E1F3F'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23C9A25C' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%23F2E7CC'/%3E%3Cpath d='M32 19a13 13 0 0 1 0 26a8 13 0 0 0 0-26z' fill='%230E1F3F'/%3E%3Cpath d='M32 6v14' stroke='%23E8CD8E' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="calendar.js">
+<link rel="modulepreload" href="astrolabe.js">
+<link rel="modulepreload" href="i18n.js">
 <link rel="preload" href="fonts/aref-ruqaa-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/aref-ruqaa-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="fonts.css">
+<style>
+/* Self-hosted fonts (SIL Open Font License 1.1), from Fontsource. */
+@font-face {
+  font-family: 'Aref Ruqaa';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(fonts/aref-ruqaa-arabic-400-normal.woff2) format('woff2');
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: 'Aref Ruqaa';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(fonts/aref-ruqaa-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Aref Ruqaa';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(fonts/aref-ruqaa-arabic-700-normal.woff2) format('woff2');
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: 'Aref Ruqaa';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(fonts/aref-ruqaa-latin-700-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2');
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(fonts/ibm-plex-sans-arabic-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2');
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(fonts/ibm-plex-sans-arabic-latin-500-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format('woff2');
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(fonts/ibm-plex-sans-arabic-latin-600-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(fonts/cormorant-garamond-latin-600-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+</style>
 <style>
   :root {
     --ruqaa: "Aref Ruqaa", "Cormorant Garamond", "Amiri", serif;
@@ -33,6 +146,7 @@
     --field: rgba(242, 231, 204, .05);
     --field-hover: rgba(242, 231, 204, .08);
     --line: rgba(201, 162, 92, .3);
+    --field-border: rgba(201, 162, 92, .6);
     --plate-0: #1A3566;
     --plate-1: #0B1935;
     --moon-dark: #0A152E;
@@ -54,6 +168,7 @@
     --field: #FFFFFF;
     --field-hover: #FBFCFD;
     --line: rgba(19, 37, 74, .18);
+    --field-border: rgba(19, 37, 74, .45);
     --plate-0: #FBFCFD;
     --plate-1: #DCE4EE;
     --moon-dark: #1C2F57;
@@ -93,8 +208,14 @@
   /* ---------- hero ---------- */
   .hero { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 40px; align-items: center; padding: 18px 0 10px; }
   .instrument { text-align: center; }
-  #astrolabe { width: 100%; max-width: 600px; height: auto; display: block; margin: 0 auto; overflow: visible; filter: drop-shadow(0 30px 60px rgba(0,0,0,.35)); }
-  [data-theme="day"] #astrolabe { filter: drop-shadow(0 24px 40px rgba(19,37,74,.16)); }
+  .astro { position: relative; width: 100%; max-width: 600px; aspect-ratio: 1; margin: 0 auto; }
+  .a-layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .a-clip { position: absolute; inset: 0; overflow: hidden; }
+  /* Each layer gets its own compositor layer: the rings turn without repainting the moon. */
+  .a-base, .a-top { will-change: transform; }
+  .a-base { filter: drop-shadow(0 30px 60px rgba(0,0,0,.35)); }
+  [data-theme="day"] .a-base { filter: drop-shadow(0 24px 40px rgba(19,37,74,.16)); }
+  .a-spin { will-change: transform; transform-origin: 50% 50%; transition: transform 1.7s cubic-bezier(.16, .84, .24, 1); }
   .moon-caption { margin: 10px 0 0; color: var(--text-soft); font-size: .95rem; }
   .moon-caption b { color: var(--brass-hi); font-weight: 600; }
 
@@ -105,8 +226,8 @@
   .a-rim { stroke-width: 1.1; }
   .a-rim-strong { stroke-width: 3.5; }
   .a-rim-faint { stroke-width: 1; opacity: .45; }
-  .a-tick { stroke: var(--brass); stroke-width: .8; opacity: .65; }
-  .a-div { stroke: var(--brass); stroke-width: 1.5; }
+  .a-tick { fill: none; stroke: var(--brass); stroke-width: .8; opacity: .65; }
+  .a-div { fill: none; stroke: var(--brass); stroke-width: 1.5; }
   .a-lbl-g { font: 500 14.5px var(--ui); fill: var(--lbl-g); }
   .a-lbl-h { font: 400 20px var(--ruqaa); fill: var(--brass-hi); }
   html[lang="en"] .a-lbl-h { font: 600 15px "Cormorant Garamond", serif; letter-spacing: .02em; }
@@ -119,11 +240,12 @@
   .a-needle { stroke: var(--brass-hi); stroke-width: 2; }
   .a-jewel { fill: var(--brass-hi); stroke: var(--plate-1); stroke-width: 2.5; }
   [data-theme="day"] .a-moonglow { opacity: 0; }
-  .a-ring { transform-box: view-box; transform-origin: 300px 300px; transition: transform 1.7s cubic-bezier(.16, .84, .24, 1); }
 
   /* converter panel */
   .panel { display: flex; flex-direction: column; gap: 26px; }
-  .tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); }
+  .panel-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 28px; }
+  .age-input > .tabs { border-bottom: 1px solid var(--line); }
   .tabs button {
     background: none; border: 0; padding: 0 0 12px; margin-bottom: -1px; cursor: pointer;
     color: var(--text-soft); font-weight: 500; font-size: 1.02rem; border-bottom: 2px solid transparent;
@@ -131,21 +253,21 @@
   .tabs button:hover { color: var(--text); }
   .tabs button[aria-pressed="true"] { color: var(--brass-hi); border-bottom-color: var(--brass-hi); }
 
-  .fields { display: grid; grid-template-columns: 1fr 2fr 1.3fr auto; gap: 10px; align-items: end; }
+  .fields { display: grid; grid-template-columns: 1fr 2fr 1.3fr; gap: 10px; align-items: end; }
   .field label { display: block; font-size: .85rem; color: var(--text-soft); margin-bottom: 6px; }
   .field input, .field select {
     width: 100%; height: 52px; padding: 0 14px; border-radius: 12px;
-    background: var(--field); border: 1px solid var(--line);
+    background: var(--field); border: 1px solid var(--field-border);
     font-size: 1.1rem; font-weight: 500;
   }
   .field select { cursor: pointer; font-size: 1.02rem; }
   .field select option { background: var(--sky); color: var(--text); }
   .field input:hover, .field select:hover { background: var(--field-hover); }
   .field input:focus, .field select:focus { outline: none; border-color: var(--brass-hi); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brass) 22%, transparent); }
-  .field input[aria-invalid="true"] { border-color: var(--error); }
+  .field [aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
   .today {
-    height: 52px; padding: 0 18px; border-radius: 12px; cursor: pointer; font-weight: 600;
-    background: transparent; border: 1px solid var(--brass); color: var(--brass-hi);
+    height: 38px; padding: 0 16px; margin-bottom: 8px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: .92rem;
+    background: transparent; border: 1px solid var(--field-border); color: var(--brass-hi); white-space: nowrap;
   }
   .today:hover { background: color-mix(in srgb, var(--brass) 14%, transparent); }
 
@@ -166,7 +288,9 @@
     height: 48px; padding: 0 22px; border-radius: 999px; cursor: pointer; font-weight: 600;
     border: 1px solid var(--brass); background: var(--brass); color: var(--sky-deep);
   }
-  [data-theme="day"] .btn { color: #fff; }
+  [data-theme="day"] .btn { background: var(--brass-hi); border-color: var(--brass-hi); color: #fff; }
+  [data-theme="day"] .btn:hover { background: #5E4318; border-color: #5E4318; }
+  [data-theme="day"] .btn.ghost { background: transparent; color: var(--brass-hi); }
   .btn:hover { background: var(--brass-hi); border-color: var(--brass-hi); }
   .btn.ghost { background: transparent; color: var(--brass-hi); }
   .btn.ghost:hover { background: color-mix(in srgb, var(--brass) 14%, transparent); }
@@ -212,23 +336,22 @@
   .tl-start i { display: block; width: 26px; height: 26px; margin: 0 auto; border-radius: 50%; background: var(--brass-hi); box-shadow: 0 0 0 6px color-mix(in srgb, var(--brass) 25%, transparent); }
   .tl-start span { display: block; margin-top: 10px; font-size: .85rem; color: var(--brass-hi); font-weight: 600; }
   .tl-list { list-style: none; margin: 0; padding: 0; }
-  .tl-item { position: absolute; top: 0; inset-inline-start: calc(var(--x) * 1%); width: 190px; margin-inline-start: -95px; }
+  .tl-item { position: absolute; top: 0; inset-inline-start: calc(var(--x) * 1%); width: 0; }
+  .tl-item::before { /* stem from the line down to the label */
+    content: ""; position: absolute; top: 12px; inset-inline-start: -.5px; width: 1px;
+    height: calc(var(--row) * 96px + 22px); background: var(--line); opacity: .8; pointer-events: none;
+  }
+  .tl-item::after { /* dot on the line */
+    content: ""; position: absolute; top: 6px; inset-inline-start: -7px; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--sky); border: 2px solid var(--brass-hi); box-sizing: border-box;
+    transition: transform .2s, background-color .2s; pointer-events: none;
+  }
+  .tl-item:hover::after, .tl-item:focus-within::after { transform: scale(1.35); background: var(--brass-hi); }
   .tl-item button {
-    position: relative; width: 100%; padding: calc(var(--row) * 96px + 38px) 6px 6px; border: 0; background: none;
-    cursor: pointer; text-align: center; color: inherit; border-radius: 10px;
+    position: absolute; top: calc(var(--row) * 96px + 32px); inset-inline-start: -95px; width: 190px;
+    padding: 4px 6px 6px; border: 0; background: none; cursor: pointer; text-align: center; color: inherit; border-radius: 10px;
   }
-  .tl-item button::before { /* stem */
-    opacity: .8;
-    content: ""; position: absolute; top: 12px; inset-inline-start: 50%; width: 1px; margin-inline-start: -.5px;
-    height: calc(var(--row) * 96px + 22px); background: var(--line);
-  }
-  .tl-item button::after { /* dot on the line */
-    content: ""; position: absolute; top: 6px; inset-inline-start: 50%; width: 14px; height: 14px; margin-inline-start: -7px;
-    border-radius: 50%; background: var(--sky); border: 2px solid var(--brass-hi); transition: transform .2s, background-color .2s;
-  }
-  .tl-item button:hover::after, .tl-item button:focus-visible::after { transform: scale(1.35); background: var(--brass-hi); }
   .tl-item button:hover .tl-name { color: var(--brass-hi); }
-  /* labels sit on a patch of sky so neighbouring stems pass behind them */
   .tl-name, .tl-dates, .tl-count {
     position: relative; z-index: 1; white-space: nowrap;
     text-shadow: 0 0 3px var(--sky), 0 0 6px var(--sky), 0 0 10px var(--sky);
@@ -255,7 +378,7 @@
   /* ---------- responsive ---------- */
   @media (max-width: 960px) {
     .hero { grid-template-columns: 1fr; gap: 18px; }
-    #astrolabe { max-width: 520px; }
+    .astro { max-width: 520px; }
     .age-grid { grid-template-columns: 1fr; gap: 30px; }
     /* the timeline turns into a vertical list */
     .tl { height: auto; padding-inline-start: 40px; }
@@ -264,20 +387,23 @@
     .tl-start i { margin: 0; }
     .tl-start span { margin: 0; }
     .tl-item { position: relative; inset-inline-start: 0; width: auto; margin: 0; }
-    .tl-item button { padding: 12px 0; text-align: start; }
+    .tl-item::before { display: none; }
+    .tl-item::after { top: 22px; inset-inline-start: -34px; }
+    .tl-item button { position: static; width: 100%; padding: 12px 0; text-align: start; }
     .tl-name, .tl-dates, .tl-count { white-space: normal; }
-    .tl-item button::before { display: none; }
-    .tl-item button::after { top: 22px; inset-inline-start: -34px; margin: 0; }
   }
   @media (max-width: 560px) {
     .wrap { padding: 0 18px; }
     .brand-sub { display: none; }
-    .fields { grid-template-columns: 1fr 1fr; grid-template-areas: "m m" "d y" "t t"; }
+    .fields { grid-template-columns: 1fr 1fr; grid-template-areas: "m m" "d y"; }
     .fields .field:nth-child(1) { grid-area: d; }
     .fields .field:nth-child(2) { grid-area: m; }
     .fields .field:nth-child(3) { grid-area: y; }
-    .today { grid-area: t; }
-    .age-fields { grid-template-areas: "m m" "d y"; }
+    .tabs { gap: 20px; }
+    /* bigger ring lettering so it stays legible on a 360px instrument */
+    .a-lbl-g { font-size: 19px; }
+    .a-lbl-h { font-size: 25px; }
+    html[lang="en"] .a-lbl-h { font-size: 18px; }
     .age-cols > div { padding-inline-end: 14px; }
     .age-cols > div + div { padding-inline: 14px 0; }
     .age-facts > div { grid-template-columns: 1fr; gap: 0; }
@@ -290,6 +416,7 @@
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
+<noscript><div class="unsupported">الأداة تحتاج تفعيل JavaScript في المتصفح. This tool needs JavaScript.</div></noscript>
 <div id="unsupported" class="unsupported" hidden></div>
 
 <div class="wrap">
@@ -309,17 +436,20 @@
     <section class="hero" aria-labelledby="title">
       <h1 id="title" class="sr" data-i18n="title">محوّل التاريخ الهجري والميلادي</h1>
       <div class="instrument">
-        <svg id="astrolabe" role="img" aria-labelledby="moonCaption"></svg>
+        <div id="astrolabe" class="astro" role="img" aria-label="الأسطرلاب"></div>
         <p class="moon-caption" id="moonCaption"></p>
       </div>
 
       <div class="panel">
-        <div class="tabs" role="group" data-i18n-aria="modeLabel" aria-label="اتجاه التحويل">
-          <button type="button" id="modeH" aria-pressed="true" data-i18n="fromHijri">من الهجري</button>
-          <button type="button" id="modeG" aria-pressed="false" data-i18n="fromGreg">من الميلادي</button>
+        <div class="panel-head">
+          <div class="tabs" role="group" data-i18n-aria="modeLabel" aria-label="اتجاه التحويل">
+            <button type="button" id="modeH" aria-pressed="true" data-i18n="fromHijri">من الهجري</button>
+            <button type="button" id="modeG" aria-pressed="false" data-i18n="fromGreg">من الميلادي</button>
+          </div>
+          <button type="button" class="today" id="today" data-i18n="today">تاريخ اليوم</button>
         </div>
 
-        <form class="fields" autocomplete="off" onsubmit="return false">
+        <form class="fields" autocomplete="off">
           <div class="field">
             <label for="d" data-i18n="day">اليوم</label>
             <input id="d" inputmode="numeric" maxlength="2">
@@ -332,7 +462,6 @@
             <label for="y" data-i18n="year">السنة</label>
             <input id="y" inputmode="numeric" maxlength="4">
           </div>
-          <button type="button" class="today" id="today" data-i18n="today">اليوم</button>
         </form>
 
         <div class="result" aria-live="polite">
@@ -362,7 +491,7 @@
             <button type="button" id="ageModeH" aria-pressed="true" data-i18n="ageH">بالهجري</button>
             <button type="button" id="ageModeG" aria-pressed="false" data-i18n="ageG">بالميلادي</button>
           </div>
-          <form class="fields age-fields" autocomplete="off" onsubmit="return false" data-i18n-aria="birthDate" aria-label="تاريخ الميلاد">
+          <form class="fields age-fields" autocomplete="off" data-i18n-aria="birthDate" aria-label="تاريخ الميلاد">
             <div class="field">
               <label for="ad" data-i18n="day">اليوم</label>
               <input id="ad" inputmode="numeric" maxlength="2">

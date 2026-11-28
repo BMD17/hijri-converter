@@ -1,141 +1,45 @@
 import {
-  toHijri, toGregorian, hijriMonthLength, gregorianMonthLength, todayUTC, gParts, gDate,
-  hijriOf, diffParts, daysBetween, upcomingOccasions, isSupported, ageReport, MIN_HIJRI, MAX_HIJRI,
+  hijriMonthLength, todayUTC, gParts, hijriOf, diffParts, daysBetween, upcomingOccasions,
+  isSupported, ageReport, validateDate, MIN_HIJRI, MAX_HIJRI, MIN_DATE, MAX_DATE,
 } from './calendar.js';
 import { Astrolabe } from './astrolabe.js';
+import { T } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
-
-const T = {
-  ar: {
-    brand: 'ميقات', tagline: 'محوّل التاريخ الهجري والميلادي', title: 'محوّل التاريخ الهجري والميلادي',
-    occLead: 'اضغط على أي مناسبة لتحويل تاريخها.', todayMark: 'اليوم',
-    fromHijri: 'من الهجري', fromGreg: 'من الميلادي', modeLabel: 'اتجاه التحويل',
-    day: 'اليوم', month: 'الشهر', year: 'السنة', today: 'اليوم',
-    copy: 'نسخ التاريخ', share: 'نسخ الرابط', copied: 'تم نسخ التاريخ', linkCopied: 'تم نسخ الرابط',
-    occTitle: 'المناسبات القادمة',
-    occNote: 'مواعيد رمضان والعيدين حسب تقويم أم القرى، وقد تختلف يوماً حسب إعلان رؤية الهلال.',
-    foot1: 'التحويل حسب تقويم أم القرى المعتمد في المملكة العربية السعودية، ويغطي من ١٣٠٠ إلى ١٥٠٠ هـ. كل الحساب يتم في متصفحك ولا يُرسل أي شيء.',
-    source: 'الكود المصدري على GitHub',
-    digitsLabel: 'تبديل الأرقام', themeLabel: 'تبديل الوضع الليلي والنهاري',
-    hijriMonths: ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'],
-    gregMonths: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
-    weekdays: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
-    hSuffix: 'هـ', gSuffix: 'م',
-    isHijri: (s) => `يوافق بالهجري`, isGreg: () => `يوافق بالميلادي`,
-    meta: (wd, len, mName) => `يوم ${wd}، وشهر ${mName} فيه ${len} يوماً`,
-    todayIs: 'هذا تاريخ اليوم',
-    after: (s) => `بعد ${s}`, before: (s) => `قبل ${s}`,
-    and: ' و',
-    units: {
-      // Forms used after بعد / قبل (genitive): بعد يومين، قبل ٣ أشهر، بعد ١١ يوماً
-      d: ['يوم', 'يومين', 'أيام', 'يوماً', 'يوم'],
-      m: ['شهر', 'شهرين', 'أشهر', 'شهراً', 'شهر'],
-      y: ['سنة', 'سنتين', 'سنوات', 'سنة', 'سنة'],
-    },
-    totalDays: (s) => ` (${s})`,
-    // Nominative forms for stating an age: عمرك سنتان، ٢٦ سنة، شهر واحد
-    unitsNom: {
-      d: ['يوم واحد', 'يومان', 'أيام', 'يوماً', 'يوم'],
-      m: ['شهر واحد', 'شهران', 'أشهر', 'شهراً', 'شهر'],
-      y: ['سنة واحدة', 'سنتان', 'سنوات', 'سنة', 'سنة'],
-    },
-    ageTitle: 'احسب عمرك',
-    ageNote: 'اكتب تاريخ ميلادك بالهجري أو بالميلادي، ويظهر عمرك بالتقويمين. التاريخ لا يُحفظ ولا يُرسل.',
-    ageModeLabel: 'تقويم تاريخ الميلاد', ageH: 'بالهجري', ageG: 'بالميلادي',
-    birthDate: 'تاريخ الميلاد',
-    ageInG: 'عمرك بالميلادي', ageInH: 'عمرك بالهجري',
-    ageEmpty: 'اكتب يوم الميلاد وسنته ليظهر عمرك.',
-    errFuture: 'تاريخ الميلاد بعد اليوم، راجع السنة.',
-    lived: 'الأيام التي عشتها', bornOn: 'وُلدت يوم', nextG: 'ميلادك القادم بالميلادي', nextH: 'ميلادك القادم بالهجري',
-    livedVal: (x) => x,
-    bornVal: (wd, other) => `${wd}، ويوافق ${other}`,
-    nextVal: (date, turns, when) => `${date}، تكمل فيه ${turns}، ${when}`,
-    birthdayToday: 'اليوم',
-    exact: 'بالتمام',
-    errDay: 'اكتب يوماً صحيحاً.',
-    errMonthLen: (m, y, len) => `شهر ${m} ${y} فيه ${len} يوماً فقط.`,
-    errHRange: (a, b) => `اكتب سنة هجرية بين ${a} و${b}.`,
-    errGRange: (a, b) => `اكتب سنة ميلادية بين ${a} و${b}.`,
-    errEmpty: 'اكتب اليوم والسنة ليظهر التاريخ المقابل.',
-    moon: (age, pct) => `وُلد الهلال قبل <b>${age}</b>، والمضاء من القمر <b>${pct}</b>`,
-    moonNew: 'القمر في المحاق',
-    occ: { ramadan: 'بداية رمضان', fitr: 'عيد الفطر', arafah: 'يوم عرفة', adha: 'عيد الأضحى', newyear: 'رأس السنة الهجرية', founding: 'يوم التأسيس', national: 'اليوم الوطني' },
-    daysLeft: (n) => (n === 0 ? 'اليوم' : n === 1 ? 'غداً' : null),
-  },
-  en: {
-    brand: 'Miqat', tagline: 'Hijri ↔ Gregorian date converter', title: 'Hijri ↔ Gregorian date converter',
-    occLead: 'Select an occasion to convert its date.', todayMark: 'Today',
-    fromHijri: 'From Hijri', fromGreg: 'From Gregorian', modeLabel: 'Conversion direction',
-    day: 'Day', month: 'Month', year: 'Year', today: 'Today',
-    copy: 'Copy date', share: 'Copy link', copied: 'Date copied', linkCopied: 'Link copied',
-    occTitle: 'Upcoming occasions',
-    occNote: 'Ramadan and Eid dates follow the Umm al-Qura calendar and may shift by a day after the official moon sighting.',
-    foot1: 'Conversions follow the Umm al-Qura calendar used in Saudi Arabia and cover 1300–1500 AH. Everything runs in your browser; nothing is sent anywhere.',
-    source: 'Source code on GitHub',
-    digitsLabel: 'Switch digits', themeLabel: 'Switch between night and day',
-    hijriMonths: ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu al-Qa'dah", 'Dhu al-Hijjah'],
-    gregMonths: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-    weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-    hSuffix: 'AH', gSuffix: '',
-    isHijri: () => 'In Hijri, that is', isGreg: () => 'In Gregorian, that is',
-    meta: (wd, len, mName) => `A ${wd}. ${mName} has ${len} days`,
-    todayIs: 'This is today',
-    after: (s) => `In ${s}`, before: (s) => `${s} ago`,
-    and: ', ',
-    totalDays: (s) => ` (${s})`,
-    ageTitle: 'Age calculator',
-    ageNote: 'Enter your birth date in Hijri or Gregorian to see your age in both calendars. The date is never saved or sent.',
-    ageModeLabel: 'Birth date calendar', ageH: 'Hijri', ageG: 'Gregorian',
-    birthDate: 'Birth date',
-    ageInG: 'Gregorian age', ageInH: 'Hijri age',
-    ageEmpty: 'Enter your birth day and year to see your age.',
-    errFuture: 'That birth date is after today. Check the year.',
-    lived: 'Days lived', bornOn: 'Born on', nextG: 'Next Gregorian birthday', nextH: 'Next Hijri birthday',
-    livedVal: (x) => x,
-    bornVal: (wd, other) => `a ${wd}, which was ${other}`,
-    nextVal: (date, turns, when) => `${date}, you turn ${turns}, ${when.charAt(0).toLowerCase() + when.slice(1)}`,
-    birthdayToday: 'today',
-    exact: 'exactly',
-    errDay: 'Enter a valid day.',
-    errMonthLen: (m, y, len) => `${m} ${y} has only ${len} days.`,
-    errHRange: (a, b) => `Enter a Hijri year between ${a} and ${b}.`,
-    errGRange: (a, b) => `Enter a Gregorian year between ${a} and ${b}.`,
-    errEmpty: 'Enter the day and year to see the matching date.',
-    moon: (age, pct) => `New moon was <b>${age}</b> ago, <b>${pct}</b> illuminated`,
-    moonNew: 'New moon',
-    occ: { ramadan: 'Start of Ramadan', fitr: 'Eid al-Fitr', arafah: 'Day of Arafah', adha: 'Eid al-Adha', newyear: 'Islamic New Year', founding: 'Founding Day', national: 'Saudi National Day' },
-    daysLeft: (n) => (n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : null),
-  },
-};
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- preferences ----------
 const store = {
   get(k, f) { try { return localStorage.getItem(k) ?? f; } catch { return f; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } },
 };
+const savedTheme = store.get('theme', 'night');
 const state = {
-  lang: store.get('lang', 'ar'),
-  digits: store.get('digits', store.get('lang', 'ar') === 'ar' ? 'arab' : 'latn'),
+  lang: store.get('lang', 'ar') === 'en' ? 'en' : 'ar',
+  digits: store.get('digits', store.get('lang', 'ar') === 'en' ? 'latn' : 'arab') === 'latn' ? 'latn' : 'arab',
   // Night is the instrument's home; 'dark'/'light' are values saved by the first version.
-  theme: ({ dark: 'night', light: 'day' })[store.get('theme', 'night')] ?? store.get('theme', 'night'),
+  theme: ({ dark: 'night', light: 'day', day: 'day' })[savedTheme] ?? 'night',
   mode: 'h', // 'h' = input is Hijri, 'g' = input is Gregorian
   result: null,
+  today: todayUTC(),
 };
 const t = () => T[state.lang];
 
 // ---------- formatting ----------
-const nf = () => new Intl.NumberFormat(state.digits === 'arab' ? 'ar-u-nu-arab' : 'en-u-nu-latn', { useGrouping: false });
-const n = (x) => nf().format(x);
+const locale = () => (state.digits === 'arab' ? 'ar-u-nu-arab' : 'en-u-nu-latn');
+const n = (x) => new Intl.NumberFormat(locale(), { useGrouping: false }).format(x);
+const pct = (x) => new Intl.NumberFormat(locale(), { style: 'percent' }).format(x);
 const toLatinDigits = (s) => s.replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, (c) => c.charCodeAt(0) - 0x6f0);
 
 const hijriText = ({ y, m, d }) => `${n(d)} ${t().hijriMonths[m - 1]} ${n(y)} ${t().hSuffix}`;
-const gregText = (date) => {
+function gregText(date) {
   const { y, m, d } = gParts(date);
-  const s = state.lang === 'ar' ? `${n(d)} ${t().gregMonths[m - 1]} ${n(y)} ${t().gSuffix}` : `${t().gregMonths[m - 1]} ${n(d)}, ${n(y)}`;
-  return s.trim();
-};
+  return state.lang === 'ar'
+    ? `${n(d)} ${t().gregMonths[m - 1]} ${n(y)} ${t().gSuffix}`.trim()
+    : `${t().gregMonths[m - 1]} ${n(d)}, ${n(y)}`;
+}
 
+/** "٣ أيام", "يومين", "١١ يوماً"... Arabic number agreement; genitive forms unless `nominative`. */
 function plural(count, unit, nominative = false) {
   if (state.lang === 'en') {
     const w = { d: 'day', m: 'month', y: 'year' }[unit];
@@ -146,15 +50,14 @@ function plural(count, unit, nominative = false) {
   if (count === 2) return two;
   const r = count % 100;
   if (r >= 3 && r <= 10) return `${n(count)} ${few}`;
-  if (r === 0 || r === 1 || r === 2) return `${n(count)} ${hundred}`;
+  if (r <= 2) return `${n(count)} ${hundred}`;
   return `${n(count)} ${many}`;
 }
 
 function relative(date) {
-  const today = todayUTC();
-  const total = daysBetween(today, date);
+  const total = daysBetween(state.today, date);
   if (total === 0) return t().todayIs;
-  const p = diffParts(today, date);
+  const p = diffParts(state.today, date);
   const parts = [];
   if (p.years) parts.push(plural(p.years, 'y'));
   if (p.months) parts.push(plural(p.months, 'm'));
@@ -164,25 +67,53 @@ function relative(date) {
   return total > 0 ? t().after(s) : t().before(s);
 }
 
+/** Turn a validateDate() error into a sentence. */
+function errorText(v, mode) {
+  const L = t();
+  switch (v.error) {
+    case 'empty': return null;
+    case 'month': return L.errMonth;
+    case 'day': return L.errDay;
+    case 'monthLength': {
+      const { y, m } = v.input;
+      const name = (mode === 'h' ? L.hijriMonths : L.gregMonths)[m - 1];
+      return L.errMonthLen(name, n(y), n(v.len));
+    }
+    default:
+      return mode === 'h'
+        ? L.errHRange(n(MIN_HIJRI.y), n(MAX_HIJRI.y))
+        : L.errGRange(gregText(MIN_DATE), gregText(MAX_DATE));
+  }
+}
+function check(mode, input) {
+  const v = validateDate(mode, input);
+  return v.error ? { ...v, input, message: errorText({ ...v, input }, mode) } : v;
+}
+
 // ---------- astrolabe ----------
 const astro = new Astrolabe($('astrolabe'));
 let astroStarted = false;
-function drawMoon(date) {
-  const ph = astro.update(date, {
-    greg: t().gregMonths, hijri: t().hijriMonths, lang: state.lang, digits: state.digits,
-  }, { intro: !astroStarted });
+function drawInstrument(date) {
+  const ph = astro.update(date, { greg: t().gregMonths, hijri: t().hijriMonths, lang: state.lang }, { intro: !astroStarted });
   astroStarted = true;
-  const age = Math.round(ph.age);
-  const pct = new Intl.NumberFormat(state.digits === 'arab' ? 'ar-u-nu-arab' : 'en-u-nu-latn', { style: 'percent' }).format(Math.round(ph.illum * 100) / 100);
-  $('moonCaption').innerHTML = ph.illum < 0.02 ? t().moonNew : t().moon(plural(Math.max(1, age), 'd'), pct);
+  $('astrolabe').setAttribute('aria-label', t().astroLabel(hijriText(ph.hijri), gregText(date)));
+  const age = Math.max(1, Math.round(ph.age));
+  $('moonCaption').innerHTML = ph.illum < 0.02 ? t().moonNew : t().moon(plural(age, 'd'), pct(Math.round(ph.illum * 100) / 100));
 }
 
 // ---------- stars ----------
+// Drawn once per width. The canvas is as tall as the screen, so a mobile address bar
+// sliding in and out (which changes innerHeight) never reshuffles the sky.
+let starsWidth = 0;
 function drawStars() {
   const c = $('stars');
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const w = innerWidth, h = innerHeight;
+  const w = innerWidth;
+  if (w === starsWidth) return;
+  starsWidth = w;
+  const h = Math.max(innerHeight, screen.height || 0);
+  const dpr = Math.min(2, devicePixelRatio || 1);
   c.width = w * dpr; c.height = h * dpr;
+  c.style.height = `${h}px`;
   const g = c.getContext('2d');
   g.scale(dpr, dpr);
   let seed = 7;
@@ -196,86 +127,69 @@ function drawStars() {
   }
 }
 
-// ---------- form ----------
-// A date input group: day field, month select, year field.
+// ---------- date input groups (day field, month select, year field) ----------
 const group = (d, m, y) => ({ d: $(d), m: $(m), y: $(y) });
 const conv = group('d', 'm', 'y');
 const born = group('ad', 'am', 'ay');
-const dIn = conv.d, mIn = conv.m, yIn = conv.y;
 
-function fillMonthsOf(g, mode) {
+function fillMonths(g, mode) {
   const names = mode === 'h' ? t().hijriMonths : t().gregMonths;
   const keep = g.m.value || '1';
-  g.m.innerHTML = names.map((name, i) => `<option value="${i + 1}">${name} (${n(i + 1)})</option>`).join('');
+  g.m.textContent = '';
+  names.forEach((name, i) => g.m.append(new Option(`${name} (${n(i + 1)})`, String(i + 1))));
   g.m.value = keep;
 }
-const fillMonths = () => fillMonthsOf(conv, state.mode);
-
-function setFieldsOf(g, y, m, d) {
+function setFields(g, { y, m, d }) {
   g.d.value = n(d);
   g.m.value = String(m);
   g.y.value = n(y);
 }
-const setFields = (y, m, d) => setFieldsOf(conv, y, m, d);
-
-function readFieldsOf(g) {
+function readFields(g) {
   const num = (el) => parseInt(toLatinDigits(el.value.trim()), 10);
   return { y: num(g.y), m: parseInt(g.m.value, 10), d: num(g.d) };
 }
-const readFields = () => readFieldsOf(conv);
-
-/** Validate a typed date. Returns { g, h } or { error, field }. */
-function validate(mode, { y, m, d }) {
-  if (!Number.isFinite(d) || !Number.isFinite(y)) return { error: 'empty' };
-  if (mode === 'h') {
-    if (y < MIN_HIJRI.y || y > MAX_HIJRI.y) return { error: t().errHRange(n(MIN_HIJRI.y), n(MAX_HIJRI.y)), field: 'y' };
-    if (d < 1 || d > 30) return { error: t().errDay, field: 'd' };
-    const len = hijriMonthLength(y, m);
-    if (d > len) return { error: t().errMonthLen(t().hijriMonths[m - 1], n(y), n(len)), field: 'd' };
-    const g = toGregorian(y, m, d);
-    return g ? { g, h: { y, m, d } } : { error: t().errDay, field: 'd' };
+function markInvalid(g, field) {
+  for (const k of ['d', 'm', 'y']) {
+    if (k === field) g[k].setAttribute('aria-invalid', 'true');
+    else g[k].removeAttribute('aria-invalid');
   }
-  if (y < 1882 || y > 2077) return { error: t().errGRange(n(1882), n(2077)), field: 'y' };
-  const len = gregorianMonthLength(y, m);
-  if (d < 1 || d > len) return { error: d > len && d <= 31 ? t().errMonthLen(t().gregMonths[m - 1], n(y), n(len)) : t().errDay, field: 'd' };
-  const h = toHijri(y, m, d);
-  return h ? { g: gDate(y, m, d), h } : { error: t().errGRange(n(1882), n(2077)), field: 'y' };
+}
+/** Re-show the fields in the chosen digits, keeping whatever was typed. */
+function refreshFields(g, mode) {
+  const v = readFields(g);
+  fillMonths(g, mode);
+  if (Number.isFinite(v.y)) g.y.value = n(v.y);
+  if (Number.isFinite(v.d)) g.d.value = n(v.d);
 }
 
-function showError(msg, field) {
+// ---------- converter ----------
+function showConvertError(message, field) {
   state.result = null;
   ['rFrom', 'rBig', 'rMeta', 'rWhen'].forEach((id) => ($(id).textContent = ''));
   $('rError').hidden = false;
-  $('rError').textContent = msg;
-  dIn.setAttribute('aria-invalid', field === 'd');
-  yIn.setAttribute('aria-invalid', field === 'y');
+  $('rError').textContent = message;
+  markInvalid(conv, field);
   $('copy').disabled = $('share').disabled = true;
+  // Keep the instrument alive: if nothing has been shown yet, set it to today.
+  if (!astroStarted) drawInstrument(state.today);
 }
 
 function convert({ pushUrl = true } = {}) {
-  const { y, m, d } = readFields();
   $('rError').hidden = true;
-  dIn.removeAttribute('aria-invalid');
-  yIn.removeAttribute('aria-invalid');
-  const v = validate(state.mode, { y, m, d });
-  if (v.error) return showError(v.error === 'empty' ? t().errEmpty : v.error, v.field);
+  const v = check(state.mode, readFields(conv));
+  if (v.error) return showConvertError(v.message ?? t().errEmpty, v.field);
+  markInvalid(conv, null);
   const { g, h } = v;
-
   state.result = { g, h };
-  const wd = t().weekdays[g.getUTCDay()];
-  if (state.mode === 'h') {
-    $('rFrom').textContent = t().isGreg();
-    $('rBig').textContent = gregText(g);
-    $('rMeta').textContent = t().meta(wd, n(hijriMonthLength(h.y, h.m)), t().hijriMonths[h.m - 1]);
-  } else {
-    $('rFrom').textContent = t().isHijri();
-    $('rBig').textContent = hijriText(h);
-    $('rMeta').textContent = t().meta(wd, n(hijriMonthLength(h.y, h.m)), t().hijriMonths[h.m - 1]);
-  }
+  const L = t();
+  const wd = L.weekdays[g.getUTCDay()];
+  $('rFrom').textContent = state.mode === 'h' ? L.isGreg : L.isHijri;
+  $('rBig').textContent = state.mode === 'h' ? gregText(g) : hijriText(h);
   $('rBig').classList.toggle('long', $('rBig').textContent.length > 20);
+  $('rMeta').textContent = L.meta(wd, n(hijriMonthLength(h.y, h.m)), L.hijriMonths[h.m - 1]);
   $('rWhen').textContent = relative(g);
   $('copy').disabled = $('share').disabled = false;
-  drawMoon(g);
+  drawInstrument(g);
   if (pushUrl) history.replaceState(null, '', shareUrl());
 }
 
@@ -284,35 +198,30 @@ function shareUrl() {
   u.search = '';
   if (!state.result) return u.toString();
   const pad = (x) => String(x).padStart(2, '0');
-  if (state.mode === 'h') {
-    const { y, m, d } = state.result.h;
-    u.searchParams.set('h', `${y}-${pad(m)}-${pad(d)}`);
-  } else {
-    const { y, m, d } = gParts(state.result.g);
-    u.searchParams.set('g', `${y}-${pad(m)}-${pad(d)}`);
-  }
+  const { y, m, d } = state.mode === 'h' ? state.result.h : gParts(state.result.g);
+  u.searchParams.set(state.mode, `${y}-${pad(m)}-${pad(d)}`);
   return u.toString();
 }
 
-function setMode(mode, { keepDate = true } = {}) {
+function setPressed(a, b, firstOn) {
+  $(a).setAttribute('aria-pressed', String(firstOn));
+  $(b).setAttribute('aria-pressed', String(!firstOn));
+}
+
+function setMode(mode) {
+  if (state.mode === mode) return;
   const prev = state.result;
   state.mode = mode;
-  $('modeH').setAttribute('aria-pressed', mode === 'h');
-  $('modeG').setAttribute('aria-pressed', mode === 'g');
-  fillMonths();
-  if (keepDate && prev) {
-    // Switching direction flips the input to the date that was just shown as the result.
-    if (mode === 'h') setFields(prev.h.y, prev.h.m, prev.h.d);
-    else { const p = gParts(prev.g); setFields(p.y, p.m, p.d); }
-  }
+  setPressed('modeH', 'modeG', mode === 'h');
+  fillMonths(conv, mode);
+  // Switching direction flips the input to the date that was just shown as the result.
+  if (prev) setFields(conv, mode === 'h' ? prev.h : gParts(prev.g));
   convert();
 }
 
-function setToday() {
-  const g = todayUTC();
-  if (state.mode === 'h') { const h = hijriOf(g); setFields(h.y, h.m, h.d); }
-  else { const p = gParts(g); setFields(p.y, p.m, p.d); }
-  convert();
+function setToday({ pushUrl = true } = {}) {
+  setFields(conv, state.mode === 'h' ? hijriOf(state.today) : gParts(state.today));
+  convert({ pushUrl });
 }
 
 // ---------- age ----------
@@ -325,9 +234,7 @@ function agePhrase(p) {
   if (p.days) parts.push(['d', p.days]);
   if (!parts.length) return { big: plural(0, 'd', true), rest: '' };
   const [first, ...more] = parts.map(([u, c]) => plural(c, u, true));
-  const rest = more.length
-    ? (state.lang === 'ar' ? 'و' + more.join(' و') : more.join(', '))
-    : t().exact;
+  const rest = more.length ? (state.lang === 'ar' ? 'و' + more.join(' و') : more.join(', ')) : t().exact;
   return { big: first, rest };
 }
 
@@ -337,60 +244,52 @@ const turnsText = (x) => (state.lang === 'ar' ? plural(x, 'y') : n(x));
 function setAgeMode(mode) {
   if (age.mode === mode) return;
   age.mode = mode;
-  $('ageModeH').setAttribute('aria-pressed', mode === 'h');
-  $('ageModeG').setAttribute('aria-pressed', mode === 'g');
-  fillMonthsOf(born, mode);
-  if (age.last) {
-    if (mode === 'h') setFieldsOf(born, age.last.h.y, age.last.h.m, age.last.h.d);
-    else { const p = gParts(age.last.g); setFieldsOf(born, p.y, p.m, p.d); }
-  }
+  setPressed('ageModeH', 'ageModeG', mode === 'h');
+  fillMonths(born, mode);
+  if (age.last) setFields(born, mode === 'h' ? age.last.h : gParts(age.last.g));
   calcAge();
 }
 
 function calcAge() {
   const out = $('ageOut'), err = $('agErr'), empty = $('agEmpty');
-  born.d.removeAttribute('aria-invalid'); born.y.removeAttribute('aria-invalid');
   err.hidden = true; empty.hidden = true; out.hidden = true;
-  const v = validate(age.mode, readFieldsOf(born));
-  const today = todayUTC();
-  if (v.error === 'empty') { age.last = null; empty.hidden = false; empty.textContent = t().ageEmpty; return; }
-  let msg = v.error, field = v.field;
-  if (!msg && v.g > today) { msg = t().errFuture; field = 'y'; }
-  if (msg) {
-    age.last = null;
-    err.hidden = false; err.textContent = msg;
-    if (field) born[field].setAttribute('aria-invalid', 'true');
+  const v = check(age.mode, readFields(born));
+  if (v.error === 'empty') {
+    markInvalid(born, null);
+    age.last = null; empty.hidden = false; empty.textContent = t().ageEmpty;
     return;
   }
+  let msg = v.message, field = v.field;
+  if (!v.error && v.g > state.today) { msg = t().errFuture; field = 'y'; }
+  markInvalid(born, msg ? field : null);
+  if (msg) { age.last = null; err.hidden = false; err.textContent = msg; return; }
+
   age.last = v;
-  const r = ageReport(v.g, today);
+  const r = ageReport(v.g, state.today);
+  const L = t();
   const G = agePhrase(r.gregorian), H = agePhrase(r.hijri);
   $('agG').textContent = G.big; $('agGr').textContent = G.rest;
   $('agH').textContent = H.big; $('agHr').textContent = H.rest;
   $('agLived').textContent = plural(r.daysLived, 'd');
-  const other = age.mode === 'h' ? gregText(v.g) : hijriText(r.birthHijri);
-  $('agBorn').textContent = t().bornVal(t().weekdays[r.weekday], other);
-  const when = (date) => (daysBetween(today, date) === 0 ? t().birthdayToday : relative(date));
-  $('agNextG').textContent = t().nextVal(gregText(r.nextGregorian.date), turnsText(r.nextGregorian.turns), when(r.nextGregorian.date));
-  $('agNextH').textContent = r.nextHijri
-    ? t().nextVal(hijriText(r.nextHijri.hijri), turnsText(r.nextHijri.turns), when(r.nextHijri.date))
-    : '';
+  $('agBorn').textContent = L.bornVal(L.weekdays[r.weekday], age.mode === 'h' ? gregText(v.g) : hijriText(r.birthHijri));
+  const when = (date) => (daysBetween(state.today, date) === 0 ? L.birthdayToday : relative(date));
+  $('agNextG').textContent = L.nextVal(gregText(r.nextGregorian.date), turnsText(r.nextGregorian.turns), when(r.nextGregorian.date));
+  $('agNextH').textContent = r.nextHijri ? L.nextVal(hijriText(r.nextHijri.hijri), turnsText(r.nextHijri.turns), when(r.nextHijri.date)) : '';
   out.hidden = false;
 }
 
 // ---------- occasions timeline ----------
 function renderOccasions() {
-  const today = todayUTC();
-  const list = upcomingOccasions(today);
+  const list = upcomingOccasions(state.today);
   const ol = $('occList');
-  ol.innerHTML = '';
-  const max = Math.max(...list.map((o) => daysBetween(today, o.date)), 1);
+  ol.textContent = '';
+  const max = Math.max(...list.map((o) => daysBetween(state.today, o.date)), 1);
   // Place each label by its real distance from today; stack the ones that would collide.
   const width = $('tl').clientWidth || 1000;
   const gap = (196 / width) * 100;
   const rowEnds = [];
   for (const o of list) {
-    const left = daysBetween(today, o.date);
+    const left = daysBetween(state.today, o.date);
     const x = 9 + (left / max) * 84;
     let row = rowEnds.findIndex((end) => x - end >= gap);
     if (row === -1) { row = rowEnds.length; rowEnds.push(x); } else rowEnds[row] = x;
@@ -401,18 +300,14 @@ function renderOccasions() {
     li.style.setProperty('--row', row);
     const b = document.createElement('button');
     b.type = 'button';
-    const name = Object.assign(document.createElement('span'), { className: 'tl-name', textContent: t().occ[o.key] });
-    const dates = Object.assign(document.createElement('span'), { className: 'tl-dates' });
+    const span = (cls, text) => Object.assign(document.createElement('span'), { className: cls, textContent: text ?? '' });
+    const dates = span('tl-dates');
     dates.append(hijriText(o.hijri), document.createElement('br'), gregText(o.date));
-    const count = Object.assign(document.createElement('span'), {
-      className: 'tl-count', textContent: t().daysLeft(left) ?? t().after(plural(left, 'd')),
-    });
-    b.append(name, dates, count);
+    b.append(span('tl-name', t().occ[o.key]), dates, span('tl-count', t().daysLeft(left) ?? t().after(plural(left, 'd'))));
     b.addEventListener('click', () => {
-      if (state.mode === 'h') setFields(o.hijri.y, o.hijri.m, o.hijri.d);
-      else { const p = gParts(o.date); setFields(p.y, p.m, p.d); }
+      setFields(conv, state.mode === 'h' ? o.hijri : gParts(o.date));
       convert();
-      document.querySelector('.hero').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      document.querySelector('.hero').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
     });
     li.append(b);
     ol.append(li);
@@ -420,19 +315,25 @@ function renderOccasions() {
   $('tl').style.setProperty('--rows', rowEnds.length);
 }
 
-// ---------- chrome ----------
+// ---------- page chrome ----------
 function applyLang() {
   const L = t();
-  document.documentElement.lang = state.lang;
-  document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
-  document.title = state.lang === 'ar' ? 'ميقات | محوّل التاريخ الهجري والميلادي' : 'Miqat | Hijri ↔ Gregorian Date Converter';
+  const html = document.documentElement;
+  html.lang = state.lang;
+  html.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = L.docTitle;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = L[el.dataset.i18n]; });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', L[el.dataset.i18nAria]));
-  $('lang').textContent = state.lang === 'ar' ? 'EN' : 'ع';
-  $('lang').setAttribute('aria-label', state.lang === 'ar' ? 'English' : 'العربية');
+  // Accessible names start with the visible text (WCAG 2.5.3 label in name).
+  const langText = state.lang === 'ar' ? 'EN' : 'ع';
+  $('lang').textContent = langText;
+  $('lang').setAttribute('aria-label', `${langText}، ${L.langLabel}`.replace('،', state.lang === 'ar' ? '،' : ','));
+  if (!isSupported()) { $('unsupported').hidden = false; $('unsupported').textContent = L.unsupported; }
 }
 function applyDigits() {
-  $('digits').textContent = state.digits === 'arab' ? '123' : '١٢٣';
+  const text = state.digits === 'arab' ? '123' : '١٢٣';
+  $('digits').textContent = text;
+  $('digits').setAttribute('aria-label', `${text} ${t().digitsLabel}`);
 }
 function applyTheme() {
   document.documentElement.dataset.theme = state.theme;
@@ -440,17 +341,15 @@ function applyTheme() {
   document.querySelector('meta[name="theme-color"]').content = state.theme === 'night' ? '#0E1F3F' : '#E6ECF2';
 }
 function rerender() {
-  const { y, m, d } = readFields();
-  applyLang(); applyDigits(); fillMonths();
-  if (Number.isFinite(y) && Number.isFinite(d)) setFields(y, m, d);
+  applyLang(); applyDigits();
+  refreshFields(conv, state.mode);
   convert({ pushUrl: false });
-  const b = readFieldsOf(born);
-  fillMonthsOf(born, age.mode);
-  if (Number.isFinite(b.y) && Number.isFinite(b.d)) setFieldsOf(born, b.y, b.m, b.d);
+  refreshFields(born, age.mode);
   calcAge();
   renderOccasions();
 }
 
+// ---------- events ----------
 $('lang').addEventListener('click', () => {
   state.lang = state.lang === 'ar' ? 'en' : 'ar';
   // Each language starts with its natural digits; the digits button can still override.
@@ -458,24 +357,60 @@ $('lang').addEventListener('click', () => {
   store.set('lang', state.lang); store.set('digits', state.digits);
   rerender();
 });
-$('digits').addEventListener('click', () => { state.digits = state.digits === 'arab' ? 'latn' : 'arab'; store.set('digits', state.digits); rerender(); });
-$('theme').addEventListener('click', () => { state.theme = state.theme === 'night' ? 'day' : 'night'; store.set('theme', state.theme); applyTheme(); });
-let resizeTimer;
-addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { drawStars(); renderOccasions(); }, 150); });
-$('modeH').addEventListener('click', () => state.mode !== 'h' && setMode('h'));
-$('modeG').addEventListener('click', () => state.mode !== 'g' && setMode('g'));
-$('today').addEventListener('click', setToday);
-[dIn, yIn].forEach((el) => el.addEventListener('input', () => convert()));
-mIn.addEventListener('change', () => convert());
+$('digits').addEventListener('click', () => {
+  state.digits = state.digits === 'arab' ? 'latn' : 'arab';
+  store.set('digits', state.digits);
+  rerender();
+});
+$('theme').addEventListener('click', () => {
+  state.theme = state.theme === 'night' ? 'day' : 'night';
+  store.set('theme', state.theme);
+  applyTheme();
+});
+$('modeH').addEventListener('click', () => setMode('h'));
+$('modeG').addEventListener('click', () => setMode('g'));
+$('today').addEventListener('click', () => setToday());
 $('ageModeH').addEventListener('click', () => setAgeMode('h'));
 $('ageModeG').addEventListener('click', () => setAgeMode('g'));
-[born.d, born.y].forEach((el) => el.addEventListener('input', calcAge));
-born.m.addEventListener('change', calcAge);
-// When a field loses focus, show its number in the chosen digit style (typed 1420 -> ١٤٢٠).
-[dIn, yIn, born.d, born.y].forEach((el) => el.addEventListener('change', () => {
-  const v = parseInt(toLatinDigits(el.value.trim()), 10);
-  if (Number.isFinite(v)) el.value = n(v);
-}));
+document.querySelectorAll('form').forEach((f) => f.addEventListener('submit', (e) => e.preventDefault()));
+
+for (const [g, run] of [[conv, () => convert()], [born, calcAge]]) {
+  for (const el of [g.d, g.y]) {
+    // Digits only (Western, Arabic-Indic or Persian), so "1a" can't quietly become 1.
+    el.addEventListener('input', () => {
+      const clean = el.value.replace(/[^0-9٠-٩۰-۹]/g, '');
+      if (clean !== el.value) el.value = clean;
+      run();
+    });
+    // When the field loses focus, show its number in the chosen digits (typed 1420 -> ١٤٢٠).
+    el.addEventListener('change', () => {
+      const v = parseInt(toLatinDigits(el.value), 10);
+      if (Number.isFinite(v)) el.value = n(v);
+    });
+  }
+  g.m.addEventListener('change', run);
+}
+
+let resizeTimer;
+addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (innerWidth === starsWidth) return; // height-only changes (mobile address bar) need nothing
+    drawStars();
+    renderOccasions();
+  }, 150);
+});
+
+// A tab left open past midnight: move "today" forward when the page is looked at again.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const now = todayUTC();
+  if (now.getTime() === state.today.getTime()) return;
+  state.today = now;
+  convert({ pushUrl: false });
+  calcAge();
+  renderOccasions();
+});
 
 let toastTimer;
 function toast(msg) {
@@ -483,15 +418,22 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
 async function copyText(text, msg) {
-  try { await navigator.clipboard.writeText(text); }
-  catch {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(msg);
+  } catch {
     const ta = Object.assign(document.createElement('textarea'), { value: text });
-    document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    toast(ok ? msg : t().copyFailed);
   }
-  toast(msg);
 }
 $('copy').addEventListener('click', () => {
   if (!state.result) return;
@@ -503,20 +445,22 @@ $('copy').addEventListener('click', () => {
 $('share').addEventListener('click', () => copyText(shareUrl(), t().linkCopied));
 
 // ---------- boot ----------
-if (!isSupported()) {
-  $('unsupported').hidden = false;
-  $('unsupported').textContent = 'متصفحك لا يدعم تقويم أم القرى، حدّثه للحصول على نتائج دقيقة. Your browser lacks Umm al-Qura support; please update it.';
-}
 applyTheme(); applyLang(); applyDigits(); drawStars();
 
 const params = new URLSearchParams(location.search);
-const parse = (s) => (s && /^\d{4}-\d{1,2}-\d{1,2}$/.test(s) ? s.split('-').map(Number) : null);
-const qh = parse(params.get('h')), qg = parse(params.get('g'));
-if (qg) { state.mode = 'g'; $('modeH').setAttribute('aria-pressed', false); $('modeG').setAttribute('aria-pressed', true); }
-fillMonths();
-if (qh) { setFields(...qh); convert(); }
-else if (qg) { setFields(...qg); convert(); }
-else setToday();
-fillMonthsOf(born, age.mode);
+const parseParam = (s) => (s && /^\d{1,4}-\d{1,2}-\d{1,2}$/.test(s) ? s.split('-').map(Number) : null);
+const qh = parseParam(params.get('h')), qg = parseParam(params.get('g'));
+if (qg && !qh) { state.mode = 'g'; setPressed('modeH', 'modeG', false); }
+fillMonths(conv, state.mode);
+const q = qh || qg;
+if (q) {
+  const [y, m, d] = q;
+  setFields(conv, { y, m: m >= 1 && m <= 12 ? m : 1, d });
+  if (m < 1 || m > 12) conv.m.value = ''; // let validation report the bad month
+  convert({ pushUrl: false });
+} else {
+  setToday({ pushUrl: false }); // opening the page shouldn't rewrite its address
+}
+fillMonths(born, age.mode);
 calcAge();
 renderOccasions();

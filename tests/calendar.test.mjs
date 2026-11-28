@@ -134,3 +134,27 @@ test('age: Hijri birthday on the 30th falls back to the 29th', () => {
   }
   assert.fail('no case found');
 });
+
+import { validateDate } from '../calendar.js';
+
+test('NaN and non-integer input never reaches Intl', () => {
+  assert.equal(toGregorian(1448, NaN, 15), null);
+  assert.equal(toGregorian(1448, 6.5, 15), null);
+  assert.equal(toGregorian(NaN, 1, 1), null);
+  assert.equal(toHijri(2026, NaN, 1), null);
+  assert.doesNotThrow(() => validateDate('h', { y: 1448, m: NaN, d: 15 }));
+});
+
+test('validateDate', () => {
+  assert.deepEqual(validateDate('h', { y: 1448, m: 6, d: NaN }), { error: 'empty' });
+  assert.deepEqual(validateDate('h', { y: 1448, m: 13, d: 15 }), { error: 'month', field: 'm' });
+  assert.deepEqual(validateDate('g', { y: 2026, m: 0, d: 10 }), { error: 'month', field: 'm' });
+  assert.deepEqual(validateDate('h', { y: 1448, m: 6, d: 0 }), { error: 'day', field: 'd' });
+  assert.deepEqual(validateDate('h', { y: 1448, m: 6, d: 30 }), { error: 'monthLength', field: 'd', len: 29 });
+  assert.deepEqual(validateDate('g', { y: 2026, m: 2, d: 30 }), { error: 'monthLength', field: 'd', len: 28 });
+  assert.deepEqual(validateDate('h', { y: 1600, m: 1, d: 1 }), { error: 'range', field: 'y' });
+  assert.deepEqual(validateDate('g', { y: 1882, m: 1, d: 1 }), { error: 'range', field: 'y' });
+  const ok = validateDate('g', { y: 2026, m: 11, d: 28 });
+  assert.deepEqual(ok.h, { y: 1448, m: 6, d: 18 });
+  assert.equal(iso(validateDate('h', { y: 1448, m: 6, d: 18 }).g), '2026-11-28');
+});
