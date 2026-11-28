@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محوّل التاريخ الهجري والميلادي | تقويم أم القرى</title>
+<meta name="description" content="حوّل التاريخ من الهجري إلى الميلادي والعكس حسب تقويم أم القرى، مع طور القمر والمناسبات القادمة. مجاني وبدون تسجيل.">
+<meta property="og:title" content="محوّل التاريخ الهجري والميلادي">
+<meta property="og:description" content="تحويل فوري حسب تقويم أم القرى، مع طور القمر والمناسبات القادمة.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#14213D">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314213D'/%3E%3Cmask id='m'%3E%3Crect width='64' height='64' fill='%23fff'/%3E%3Ccircle cx='40' cy='26' r='17' fill='%23000'/%3E%3C/mask%3E%3Ccircle cx='30' cy='33' r='20' fill='%23E9C46A' mask='url%28%23m%29'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #14213D;
+    --palm: #2E6F5E;
+    --hilal: #E9C46A;
+    --mist: #F1F4F6;
+    --slate: #5B6B85;
+    --rose: #B3403A;
+
+    --bg: var(--mist);
+    --surface: #FFFFFF;
+    --ink: var(--night);
+    --ink-soft: var(--slate);
+    --line: #D9DFE6;
+    --accent: var(--palm);
+    --moon-lit: #F6E7BC;
+    --moon-dark: #24345A;
+    --sky: var(--night);
+    --error: var(--rose);
+
+    --kufi: "Reem Kufi", "IBM Plex Sans Arabic", system-ui, sans-serif;
+    --ui: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --r-sm: 8px;
+    --r-lg: 22px;
+  }
+  [data-theme="dark"] {
+    --bg: #14213D;
+    --surface: #1B2B4D;
+    --ink: #EEF1F6;
+    --ink-soft: #A9B5CB;
+    --line: #2E4068;
+    --accent: #6FC2A8;
+    --moon-dark: #0F1A31;
+    --sky: #0F1A31;
+    --error: #F08A80;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 1rem/1.6 var(--ui);
+    transition: background-color .25s, color .25s;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--hilal); outline-offset: 2px; border-radius: 6px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  /* Header */
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 700 1.25rem/1 var(--kufi); text-decoration: none; color: inherit; }
+  .brand svg { width: 30px; height: 30px; }
+  .prefs { display: flex; gap: 6px; }
+  .pref {
+    min-width: 44px; height: 40px; padding: 0 12px;
+    border: 1px solid var(--line); background: transparent; border-radius: 999px;
+    cursor: pointer; font-weight: 500; font-size: .9rem;
+  }
+  .pref:hover { border-color: var(--ink-soft); }
+
+  /* Hero: the moon is the one bold thing on the page */
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    background: var(--sky); color: #EEF1F6;
+    border-radius: var(--r-lg); overflow: hidden;
+  }
+  .sky {
+    position: relative; display: grid; place-items: center;
+    padding: 40px 24px 28px; text-align: center;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(233,196,106,.16), transparent 58%);
+  }
+  .moon { width: min(100%, 300px); aspect-ratio: 1; display: block; }
+  .moon-caption { margin: 14px 0 0; color: #C8D1E2; font-size: .92rem; }
+  .moon-caption b { color: var(--hilal); font-weight: 600; }
+
+  .panel { background: var(--surface); color: var(--ink); padding: 28px 32px 32px; display: flex; flex-direction: column; gap: 22px; }
+  .modes { display: inline-flex; padding: 4px; background: var(--bg); border-radius: 999px; align-self: flex-start; }
+  .modes button {
+    border: 0; background: transparent; padding: 8px 18px; border-radius: 999px;
+    cursor: pointer; font-weight: 500; color: var(--ink-soft);
+  }
+  .modes button[aria-pressed="true"] { background: var(--night); color: #fff; }
+  [data-theme="dark"] .modes button[aria-pressed="true"] { background: var(--hilal); color: var(--night); }
+
+  .fields { display: grid; grid-template-columns: 1fr 2fr 1.3fr auto; gap: 10px; align-items: end; }
+  .field label { display: block; font-size: .85rem; color: var(--ink-soft); margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; height: 48px; padding: 0 12px;
+    border: 1.5px solid var(--line); border-radius: var(--r-sm);
+    background: var(--surface); font-size: 1.05rem; font-weight: 500;
+  }
+  .field select { cursor: pointer; }
+  .field input:focus, .field select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .field input[aria-invalid="true"] { border-color: var(--error); }
+  .today {
+    height: 48px; padding: 0 16px; border-radius: var(--r-sm);
+    border: 1.5px solid var(--accent); background: transparent; color: var(--accent);
+    cursor: pointer; font-weight: 600;
+  }
+  .today:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+  .result { min-height: 150px; }
+  .result .from { margin: 0; color: var(--ink-soft); font-size: .95rem; }
+  .result .big {
+    margin: 2px 0 6px; font: 700 clamp(2rem, 5.4vw, 3.3rem)/1.15 var(--kufi);
+    letter-spacing: 0; overflow-wrap: anywhere;
+  }
+  .result .big.long { font-size: clamp(1.7rem, 4.2vw, 2.6rem); }
+  .result .meta { margin: 0; color: var(--ink-soft); }
+  .result .when { margin: 8px 0 0; font-weight: 600; color: var(--accent); }
+  .result .error { margin: 12px 0 0; color: var(--error); font-weight: 500; }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer; font-weight: 600;
+    border: 0; background: var(--night); color: #fff;
+  }
+  [data-theme="dark"] .btn { background: var(--hilal); color: var(--night); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Occasions */
+  .occasions { margin: 48px 0 0; }
+  .occasions h2 { font: 700 1.6rem/1.2 var(--kufi); margin: 0 0 4px; }
+  .occasions > p { margin: 0 0 18px; color: var(--ink-soft); max-width: 62ch; }
+  .occ-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .occ-list button {
+    width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px;
+    padding: 16px 4px; border: 0; border-bottom: 1px solid var(--line);
+    background: transparent; text-align: start; cursor: pointer;
+  }
+  .occ-list button:hover .occ-name { color: var(--accent); }
+  .occ-name { font-weight: 600; font-size: 1.08rem; display: block; }
+  .occ-dates { color: var(--ink-soft); font-size: .92rem; }
+  .occ-count { text-align: end; white-space: nowrap; }
+  .occ-count b { font: 700 1.9rem/1 var(--kufi); display: block; }
+  .occ-count span { color: var(--ink-soft); font-size: .85rem; }
+
+  footer { margin: 56px 0 40px; color: var(--ink-soft); font-size: .9rem; max-width: 70ch; }
+  footer p { margin: 0 0 8px; }
+  footer a { color: inherit; }
+
+  .toast {
+    position: fixed; inset-inline: 0; bottom: 24px; margin: auto; width: max-content; max-width: 90vw;
+    background: var(--night); color: #fff; padding: 10px 18px; border-radius: 999px;
+    opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none;
+  }
+  [data-theme="dark"] .toast { background: var(--hilal); color: var(--night); }
+  .toast.show { opacity: 1; transform: none; }
+
+  .unsupported { background: var(--rose); color: #fff; padding: 12px 20px; text-align: center; }
+
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: 1fr; }
+    .sky { padding: 28px 20px 20px; }
+    .moon { width: min(60vw, 220px); }
+    .panel { padding: 22px 18px 24px; }
+  }
+  @media (max-width: 520px) {
+    .fields { grid-template-columns: 1fr 1fr; grid-template-areas: "m m" "d y" "t t"; }
+    .fields .field:nth-child(1) { grid-area: d; }
+    .fields .field:nth-child(2) { grid-area: m; }
+    .fields .field:nth-child(3) { grid-area: y; }
+    .today { grid-area: t; }
+    .modes { align-self: stretch; }
+    .modes button { flex: 1; padding: 8px 10px; }
+    .brand span { font-size: 1.05rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="unsupported" class="unsupported" hidden></div>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./" aria-label="محوّل التاريخ">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><defs><mask id="cres"><rect width="64" height="64" fill="#fff"/><circle cx="42" cy="26" r="21" fill="#000"/></mask></defs><circle cx="30" cy="34" r="24" fill="#E9C46A" mask="url(#cres)"/></svg>
+      <span data-i18n="brand">محوّل التاريخ</span>
+    </a>
+    <div class="prefs">
+      <button class="pref" id="lang" type="button" aria-label="English">EN</button>
+      <button class="pref" id="digits" type="button" data-i18n-aria="digitsLabel" aria-label="تبديل الأرقام">123</button>
+      <button class="pref" id="theme" type="button" data-i18n-aria="themeLabel" aria-label="الوضع الداكن">◐</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div class="sky">
+        <div>
+          <svg class="moon" id="moon" viewBox="0 0 200 200" role="img" aria-labelledby="moonCaption">
+            <circle cx="100" cy="100" r="86" fill="var(--moon-dark)"/>
+            <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(233,196,106,.22)" stroke-width="1.5"/>
+            <path id="moonLit" fill="var(--moon-lit)"/>
+          </svg>
+          <p class="moon-caption" id="moonCaption"></p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h1 id="title" class="visually-hidden" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)" data-i18n="title">محوّل التاريخ الهجري والميلادي</h1>
+        <div class="modes" role="group" data-i18n-aria="modeLabel" aria-label="اتجاه التحويل">
+          <button type="button" id="modeH" aria-pressed="true" data-i18n="fromHijri">من الهجري</button>
+          <button type="button" id="modeG" aria-pressed="false" data-i18n="fromGreg">من الميلادي</button>
+        </div>
+
+        <form class="fields" id="form" autocomplete="off" onsubmit="return false">
+          <div class="field">
+            <label for="d" data-i18n="day">اليوم</label>
+            <input id="d" inputmode="numeric" maxlength="2">
+          </div>
+          <div class="field">
+            <label for="m" data-i18n="month">الشهر</label>
+            <select id="m"></select>
+          </div>
+          <div class="field">
+            <label for="y" data-i18n="year">السنة</label>
+            <input id="y" inputmode="numeric" maxlength="4">
+          </div>
+          <button type="button" class="today" id="today" data-i18n="today">اليوم</button>
+        </form>
+
+        <div class="result" aria-live="polite">
+          <p class="from" id="rFrom"></p>
+          <p class="big" id="rBig"></p>
+          <p class="meta" id="rMeta"></p>
+          <p class="when" id="rWhen"></p>
+          <p class="error" id="rError" hidden></p>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn" id="copy" data-i18n="copy">نسخ التاريخ</button>
+          <button type="button" class="btn ghost" id="share" data-i18n="share">نسخ الرابط</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="occasions" aria-labelledby="occTitle">
+      <h2 id="occTitle" data-i18n="occTitle">المناسبات القادمة</h2>
+      <p data-i18n="occNote">مواعيد رمضان والعيدين حسب تقويم أم القرى، وقد تختلف يوماً حسب إعلان رؤية الهلال. اضغط على أي مناسبة لتحويل تاريخها.</p>
+      <ol class="occ-list" id="occList"></ol>
+    </section>
+  </main>
+
+  <footer>
+    <p data-i18n="foot1">التحويل حسب تقويم أم القرى المعتمد في المملكة العربية السعودية، ويغطي من ١٣٠٠ إلى ١٥٠٠ هـ. كل الحساب يتم في متصفحك ولا يُرسل أي شيء.</p>
+    <p><a href="https://github.com/BMD17/hijri-converter" data-i18n="source">الكود المصدري على GitHub</a></p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

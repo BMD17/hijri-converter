@@ -1,0 +1,9 @@
+{
+  "name": "hijri-converter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hijri (Umm al-Qura) <-> Gregorian date converter",
+  "scripts": { "test": "node --test tests/" },
+  "license": "MIT"
+}
