@@ -137,10 +137,32 @@
   .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
 
+  /* Section headings shared by age + occasions */
+  .age, .occasions { margin: 48px 0 0; }
+  .age h2, .occasions h2 { font: 700 1.6rem/1.2 var(--kufi); margin: 0 0 4px; }
+  .age > p, .occasions > p { margin: 0 0 18px; color: var(--ink-soft); max-width: 62ch; }
+
+  /* Age calculator */
+  .age-box {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px;
+    background: var(--surface); border-radius: var(--r-lg); padding: 28px 32px;
+    border: 1px solid var(--line);
+  }
+  .age-input { display: flex; flex-direction: column; gap: 18px; }
+  .age-fields { grid-template-columns: 1fr 2fr 1.3fr; }
+  .age-empty { margin: 0; color: var(--ink-soft); padding-top: 8px; }
+  .age-box .error { margin: 8px 0 0; color: var(--error); font-weight: 500; }
+  .age-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .age-cols > div + div { border-inline-start: 1px solid var(--line); padding-inline-start: 24px; }
+  .age-lbl { margin: 0; color: var(--ink-soft); font-size: .92rem; }
+  .age-big { margin: 2px 0 0; font: 700 clamp(1.9rem, 4.4vw, 2.8rem)/1.15 var(--kufi); }
+  .age-rest { margin: 2px 0 0; color: var(--accent); font-weight: 600; }
+  .age-facts { margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+  .age-facts > div { display: grid; grid-template-columns: 11rem 1fr; gap: 12px; }
+  .age-facts dt { color: var(--ink-soft); font-size: .92rem; padding-top: 1px; }
+  .age-facts dd { margin: 0; font-weight: 500; }
+
   /* Occasions */
-  .occasions { margin: 48px 0 0; }
-  .occasions h2 { font: 700 1.6rem/1.2 var(--kufi); margin: 0 0 4px; }
-  .occasions > p { margin: 0 0 18px; color: var(--ink-soft); max-width: 62ch; }
   .occ-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
   .occ-list button {
     width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px;
@@ -169,6 +191,7 @@
   .unsupported { background: var(--rose); color: #fff; padding: 12px 20px; text-align: center; }
 
   @media (max-width: 820px) {
+    .age-box { grid-template-columns: 1fr; gap: 22px; padding: 22px 18px; }
     .hero { grid-template-columns: 1fr; }
     .sky { padding: 28px 20px 20px; }
     .moon { width: min(60vw, 220px); }
@@ -180,6 +203,10 @@
     .fields .field:nth-child(2) { grid-area: m; }
     .fields .field:nth-child(3) { grid-area: y; }
     .today { grid-area: t; }
+    .age-fields { grid-template-areas: "m m" "d y"; }
+    .age-cols { gap: 14px; }
+    .age-cols > div + div { padding-inline-start: 14px; }
+    .age-facts > div { grid-template-columns: 1fr; gap: 0; }
     .modes { align-self: stretch; }
     .modes button { flex: 1; padding: 8px 10px; }
     .brand span { font-size: 1.05rem; }
@@ -252,6 +279,59 @@
         <div class="actions">
           <button type="button" class="btn" id="copy" data-i18n="copy">نسخ التاريخ</button>
           <button type="button" class="btn ghost" id="share" data-i18n="share">نسخ الرابط</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="age" aria-labelledby="ageTitle">
+      <h2 id="ageTitle" data-i18n="ageTitle">احسب عمرك</h2>
+      <p class="section-note" data-i18n="ageNote">اكتب تاريخ ميلادك بالهجري أو بالميلادي، ويظهر عمرك بالتقويمين. التاريخ لا يُحفظ ولا يُرسل.</p>
+
+      <div class="age-box">
+        <div class="age-input">
+          <div class="modes" role="group" data-i18n-aria="ageModeLabel" aria-label="تقويم تاريخ الميلاد">
+            <button type="button" id="ageModeH" aria-pressed="true" data-i18n="ageH">بالهجري</button>
+            <button type="button" id="ageModeG" aria-pressed="false" data-i18n="ageG">بالميلادي</button>
+          </div>
+          <form class="fields age-fields" autocomplete="off" onsubmit="return false" data-i18n-aria="birthDate" aria-label="تاريخ الميلاد">
+            <div class="field">
+              <label for="ad" data-i18n="day">اليوم</label>
+              <input id="ad" inputmode="numeric" maxlength="2">
+            </div>
+            <div class="field">
+              <label for="am" data-i18n="month">الشهر</label>
+              <select id="am"></select>
+            </div>
+            <div class="field">
+              <label for="ay" data-i18n="year">السنة</label>
+              <input id="ay" inputmode="numeric" maxlength="4">
+            </div>
+          </form>
+        </div>
+
+        <div aria-live="polite">
+          <p class="age-empty" id="agEmpty"></p>
+          <p class="error" id="agErr" hidden></p>
+          <div id="ageOut" hidden>
+            <div class="age-cols">
+              <div>
+                <p class="age-lbl" data-i18n="ageInG">عمرك بالميلادي</p>
+                <p class="age-big" id="agG"></p>
+                <p class="age-rest" id="agGr"></p>
+              </div>
+              <div>
+                <p class="age-lbl" data-i18n="ageInH">عمرك بالهجري</p>
+                <p class="age-big" id="agH"></p>
+                <p class="age-rest" id="agHr"></p>
+              </div>
+            </div>
+            <dl class="age-facts">
+              <div><dt data-i18n="bornOn">وُلدت يوم</dt><dd id="agBorn"></dd></div>
+              <div><dt data-i18n="lived">الأيام التي عشتها</dt><dd id="agLived"></dd></div>
+              <div><dt data-i18n="nextG">ميلادك القادم بالميلادي</dt><dd id="agNextG"></dd></div>
+              <div><dt data-i18n="nextH">ميلادك القادم بالهجري</dt><dd id="agNextH"></dd></div>
+            </dl>
+          </div>
         </div>
       </div>
     </section>

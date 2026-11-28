@@ -126,4 +126,55 @@ export function upcomingOccasions(from) {
   return list.sort((a, b) => a.date - b.date);
 }
 
+// ---------- age ----------
+
+/** Add n months to a Hijri date, clamping the day to the target month's length. */
+export function addHijriMonths(h, n) {
+  const total = h.y * 12 + (h.m - 1) + n;
+  const y = Math.floor(total / 12);
+  const m = (total % 12) + 1;
+  return { y, m, d: Math.min(h.d, hijriMonthLength(y, m)) };
+}
+
+/** Hijri calendar difference from a to b (a <= b) as years, months, days. */
+export function hijriDiff(a, b) {
+  const gb = toGregorian(b.y, b.m, b.d);
+  const at = (n) => { const h = addHijriMonths(a, n); return toGregorian(h.y, h.m, h.d); };
+  let total = (b.y - a.y) * 12 + (b.m - a.m);
+  while (total > 0 && at(total) > gb) total--;
+  return { years: Math.floor(total / 12), months: total % 12, days: daysBetween(at(total), gb) };
+}
+
+function nextGregorianBirthday(birth, today) {
+  const m = birth.getUTCMonth() + 1, d = birth.getUTCDate();
+  for (let y = today.getUTCFullYear(); ; y++) {
+    const g = utc(y, m, Math.min(d, gregorianMonthLength(y, m))); // 29 Feb -> 28 Feb
+    if (g >= today) return { date: g, turns: y - birth.getUTCFullYear() };
+  }
+}
+
+function nextHijriBirthday(birthH, today) {
+  const th = hijriOf(today);
+  for (let y = th.y; y <= th.y + 1; y++) {
+    const d = Math.min(birthH.d, hijriMonthLength(y, birthH.m)); // 30th in a 29-day month -> 29th
+    const g = toGregorian(y, birthH.m, d);
+    if (g && g >= today) return { date: g, hijri: { y, m: birthH.m, d }, turns: y - birthH.y };
+  }
+  return null;
+}
+
+/** Everything the age calculator shows, for a birth date (noon UTC) as of `today`. */
+export function ageReport(birth, today) {
+  const bh = hijriOf(birth);
+  return {
+    gregorian: diffParts(birth, today),
+    hijri: hijriDiff(bh, hijriOf(today)),
+    daysLived: daysBetween(birth, today),
+    weekday: birth.getUTCDay(),
+    birthHijri: bh,
+    nextGregorian: nextGregorianBirthday(birth, today),
+    nextHijri: nextHijriBirthday(bh, today),
+  };
+}
+
 export { hijriOf };

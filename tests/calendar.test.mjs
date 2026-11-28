@@ -86,3 +86,51 @@ test('diffParts edge cases', () => {
   assert.deepEqual(diffParts(gDate(2000, 2, 29), gDate(2026, 11, 28)), { years: 26, months: 8, days: 30, sign: 1 });
   assert.deepEqual(diffParts(gDate(2026, 12, 1), gDate(2026, 11, 28)), { years: 0, months: 0, days: 3, sign: -1 });
 });
+
+import { ageReport, hijriDiff, addHijriMonths } from '../calendar.js';
+
+test('age: 1 Jan 2000 as of 28 Nov 2026', () => {
+  const r = ageReport(gDate(2000, 1, 1), gDate(2026, 11, 28));
+  assert.deepEqual(r.birthHijri, { y: 1420, m: 9, d: 24 });
+  assert.deepEqual(r.gregorian, { years: 26, months: 10, days: 27, sign: 1 });
+  assert.equal(r.hijri.years, 27);
+  assert.equal(r.daysLived, 9828);
+  assert.equal(r.weekday, 6); // Saturday
+  assert.equal(iso(r.nextGregorian.date), '2027-01-01');
+  assert.equal(r.nextGregorian.turns, 27);
+  assert.deepEqual(r.nextHijri.hijri, { y: 1448, m: 9, d: 24 });
+  assert.equal(r.nextHijri.turns, 28);
+});
+
+test('age: Hijri difference rebuilds the target date', () => {
+  for (const [a, b] of [[[1400, 1, 30], [1448, 6, 18]], [[1420, 9, 24], [1448, 6, 18]], [[1445, 12, 29], [1446, 1, 5]], [[1430, 3, 15], [1430, 3, 15]]]) {
+    const ha = { y: a[0], m: a[1], d: a[2] }, hb = { y: b[0], m: b[1], d: b[2] };
+    const diff = hijriDiff(ha, hb);
+    const mid = addHijriMonths(ha, diff.years * 12 + diff.months);
+    const back = new Date(toGregorian(mid.y, mid.m, mid.d).getTime() + diff.days * 86400000);
+    assert.equal(iso(back), iso(toGregorian(hb.y, hb.m, hb.d)), JSON.stringify({ a, b, diff }));
+    assert.ok(diff.days >= 0 && diff.days < 30 && diff.months < 12);
+  }
+});
+
+test('age: birthday on 29 Feb and on today', () => {
+  const r = ageReport(gDate(2000, 2, 29), gDate(2027, 1, 10));
+  assert.equal(iso(r.nextGregorian.date), '2027-02-28');
+  const t = ageReport(gDate(1990, 11, 28), gDate(2026, 11, 28));
+  assert.equal(iso(t.nextGregorian.date), '2026-11-28');
+  assert.deepEqual(t.gregorian, { years: 36, months: 0, days: 0, sign: 1 });
+});
+
+test('age: Hijri birthday on the 30th falls back to the 29th', () => {
+  // find a 30-day month followed a year later by a 29-day one
+  for (let y = 1400; y < 1440; y++) for (let m = 1; m <= 12; m++) {
+    if (hijriMonthLength(y, m) === 30 && hijriMonthLength(y + 1, m) === 29) {
+      const birth = toGregorian(y, m, 30);
+      const today = toGregorian(y + 1, m, 1);
+      const r = ageReport(birth, today);
+      assert.deepEqual(r.nextHijri.hijri, { y: y + 1, m, d: 29 });
+      return;
+    }
+  }
+  assert.fail('no case found');
+});
