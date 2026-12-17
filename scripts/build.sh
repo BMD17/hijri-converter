@@ -6,5 +6,5 @@ cd "$(dirname "$0")/.."
 rm -rf _site && mkdir _site
 cp -r index.html app.js calendar.js astrolabe.js i18n.js ics.js card.js sw.js \
       manifest.webmanifest og.png icons fonts .nojekyll _site/
-sed -i "s/const VERSION = 'dev'/const VERSION = '${1:-dev}'/" _site/sw.js
+sed -i "s/const VERSION = 'dev'/const VERSION = '${1:-${VERCEL_GIT_COMMIT_SHA:0:8}}'/" _site/sw.js
 echo "built _site ($(du -sh _site | cut -f1))"
