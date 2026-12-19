@@ -14,7 +14,8 @@ export default defineConfig({
     launchOptions: { executablePath, args: ['--no-sandbox'] },
     trace: 'retain-on-failure',
   },
-  webServer: { command: 'python3 -m http.server 4173', port: 4173, reuseExistingServer: !process.env.CI },
+  // Tests run against the built site (_site), the same files that get deployed.
+  webServer: { command: 'bash scripts/build.sh && python3 -m http.server 4173 -d _site', port: 4173, reuseExistingServer: !process.env.CI, timeout: 120_000 },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },

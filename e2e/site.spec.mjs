@@ -172,3 +172,41 @@ for (const theme of ['night', 'day']) {
     expect(violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 }
+
+// ---------- search pages ----------
+test('Hijri day page answers the question in plain HTML', async ({ page }) => {
+  await page.goto('/hijri/1448-09-01.html');
+  await expect(page).toHaveTitle('1 رمضان 1448 هـ يوافق 8 فبراير 2027 م | ميقات');
+  await expect(page.locator('h1')).toHaveText('1 رمضان 1448 هـ كم يوافق بالميلادي؟');
+  await expect(page.locator('.big')).toHaveText('8 فبراير 2027 م');
+  await expect(page.locator('.when')).toHaveText('بعد 72 يوماً من اليوم');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://miqat.basil7.sa/hijri/1448-09-01');
+  await page.locator('a', { hasText: 'افتح التاريخ في المحوّل' }).click();
+  await expect(page.locator('#rBig')).toHaveText('٨ فبراير ٢٠٢٧ م');
+});
+
+test('"When is Ramadan" counts down to the next one', async ({ page }) => {
+  await page.goto('/ramadan.html');
+  await expect(page.locator('[data-next-g]')).toHaveText('الإثنين 8 فبراير 2027 م');
+  await expect(page.locator('[data-next-left]')).toHaveText('باقي 72 يوماً');
+});
+
+test('month page highlights today', async ({ page }) => {
+  await page.goto('/hijri/1448-06.html');
+  await expect(page.locator('tr.is-today td').first()).toHaveText('18 جمادى الآخرة');
+});
+
+test('the offline worker does not replace search pages with the app', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload(); // now controlled by the worker
+  await page.goto('/gregorian/2027-09-23.html');
+  await expect(page.locator('h1')).toHaveText('23 سبتمبر 2027 م كم يوافق بالهجري؟');
+});
+
+test('sitemap and robots', async ({ request }) => {
+  const sm = await (await request.get('/sitemap.xml')).text();
+  expect(sm).toContain('<loc>https://miqat.basil7.sa/ramadan-1448</loc>');
+  expect((sm.match(/<url>/g) || []).length).toBeGreaterThan(6000);
+  expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap: https://miqat.basil7.sa/sitemap.xml');
+});

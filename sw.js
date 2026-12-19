@@ -22,13 +22,10 @@ const ASSETS = [
   'fonts/aref-ruqaa-arabic-700-normal.woff2',
   'fonts/aref-ruqaa-latin-400-normal.woff2',
   'fonts/aref-ruqaa-latin-700-normal.woff2',
-  'fonts/cormorant-garamond-latin-500-normal.woff2',
   'fonts/cormorant-garamond-latin-600-normal.woff2',
   'fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2',
-  'fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2',
   'fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2',
   'fonts/ibm-plex-sans-arabic-latin-400-normal.woff2',
-  'fonts/ibm-plex-sans-arabic-latin-500-normal.woff2',
   'fonts/ibm-plex-sans-arabic-latin-600-normal.woff2',
 ];
 
@@ -44,11 +41,21 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Cache first, so the whole app (one consistent version) opens instantly and offline.
-// Pages opened with ?h= or ?g= are the same page, so they are answered by './'.
+// The app (its root page and files) is served cache-first, so it opens instantly and offline.
+// Pages opened with ?h= or ?g= are the same app page. The search pages (dates, months,
+// occasions) are separate documents: they come from the network, with any cached copy as
+// an offline fallback.
+const SCOPE = new URL(self.registration.scope).pathname;
+const isAppPage = (u) => u.pathname === SCOPE || u.pathname === `${SCOPE}index.html` || u.pathname === `${SCOPE}index`;
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== self.location.origin) return;
+  if (req.mode === 'navigate' && !isAppPage(u)) {
+    event.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./'))));
+    return;
+  }
   const key = req.mode === 'navigate' ? './' : req;
   event.respondWith(
     caches.match(key, { ignoreSearch: req.mode === 'navigate' }).then((hit) => hit || fetch(req).then((res) => {

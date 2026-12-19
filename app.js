@@ -9,7 +9,7 @@ import { buildICS, downloadFile } from './ics.js';
 
 const $ = (id) => document.getElementById(id);
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SITE = 'bmd17.github.io/hijri-converter';
+const SITE = 'miqat.basil7.sa';
 
 // ---------- preferences ----------
 const store = {

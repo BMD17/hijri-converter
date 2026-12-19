@@ -5,19 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>ميقات | محوّل التاريخ الهجري والميلادي</title>
-<meta name="description" content="ميقات: حوّل التاريخ من الهجري إلى الميلادي والعكس حسب تقويم أم القرى، واحسب عمرك بالتقويمين، وتابع المناسبات القادمة. مجاني وبدون تسجيل.">
+<title>محوّل التاريخ الهجري والميلادي حسب تقويم أم القرى | ميقات</title>
+<meta name="description" content="حوّل التاريخ من الهجري إلى الميلادي والعكس حسب تقويم أم القرى المعتمد في السعودية. احسب عمرك والأيام بين تاريخين، واعرف متى رمضان والعيد. مجاني وبدون تسجيل ويعمل بدون إنترنت.">
 <meta property="og:title" content="ميقات | محوّل التاريخ الهجري والميلادي">
 <meta property="og:description" content="أسطرلاب يحوّل التاريخ بين الهجري والميلادي حسب تقويم أم القرى.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://bmd17.github.io/hijri-converter/">
-<meta property="og:image" content="https://bmd17.github.io/hijri-converter/og.png">
+<meta property="og:url" content="https://miqat.basil7.sa/">
+<meta property="og:image" content="https://miqat.basil7.sa/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="أسطرلاب نحاسي يحوّل التاريخ بين الهجري والميلادي">
 <meta property="og:locale" content="ar_SA">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://bmd17.github.io/hijri-converter/">
+<link rel="canonical" href="https://miqat.basil7.sa/">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://miqat.basil7.sa/#site","name":"ميقات","alternateName":"Miqat","url":"https://miqat.basil7.sa/","inLanguage":"ar"},{"@type":"WebApplication","name":"ميقات: محوّل التاريخ الهجري والميلادي","url":"https://miqat.basil7.sa/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":["ar","en"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"SAR"},"description":"تحويل التاريخ بين الهجري والميلادي حسب تقويم أم القرى، مع حاسبة العمر وحاسبة الأيام والتقويم الشهري والمناسبات."}]}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="ميقات">
@@ -373,6 +374,14 @@
   .days-out .age-facts { margin-top: 20px; }
   .result-meta { margin: 6px 0 0; color: var(--text-soft); }
 
+  .guide-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 56px; margin-top: 18px; }
+  .guide h3 { font-size: 1.05rem; font-weight: 600; margin: 20px 0 4px; }
+  .guide p { margin: 0; color: var(--text-soft); max-width: 62ch; }
+  .quick { list-style: none; padding: 0; margin: 8px 0 0; columns: 1; }
+  .quick li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .quick a { text-decoration: none; }
+  .quick a:hover { text-decoration: underline; }
+  @media (max-width: 960px) { .guide-grid { grid-template-columns: 1fr; gap: 10px; } }
   /* ---------- ornament between sections ---------- */
   .orn { display: flex; align-items: center; gap: 18px; margin: 64px 0 40px; color: var(--brass); }
   .orn::before, .orn::after { content: ""; flex: 1; height: 1px; }
@@ -746,6 +755,35 @@
       <div class="occ-foot">
         <p class="sec-note" data-i18n="occNote">مواعيد رمضان والعيدين حسب تقويم أم القرى، وقد تختلف يوماً حسب إعلان رؤية الهلال.</p>
         <button type="button" class="pill" id="occIcs" data-i18n="occAll">أضف المناسبات لتقويمك</button>
+      </div>
+    </section>
+    <div class="orn" aria-hidden="true"><svg viewBox="0 0 26 26"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="5.5" y="5.5" width="15" height="15"/><rect x="5.5" y="5.5" width="15" height="15" transform="rotate(45 13 13)"/><circle cx="13" cy="13" r="2.4" fill="currentColor"/></g></svg></div>
+
+    <section class="guide" aria-labelledby="guideTitle">
+      <h2 class="sec" id="guideTitle">أسئلة شائعة</h2>
+      <div class="guide-grid">
+        <div>
+          <h3>كيف أحوّل التاريخ من الهجري إلى الميلادي؟</h3>
+          <p>اختر «من الهجري»، واكتب اليوم واختر الشهر واكتب السنة، ويظهر التاريخ الميلادي المقابل مباشرة مع اسم اليوم. وللعكس اختر «من الميلادي».</p>
+          <h3>ما هو تقويم أم القرى؟</h3>
+          <p>التقويم الهجري الرسمي في المملكة العربية السعودية، وأشهره ٢٩ أو ٣٠ يوماً حسب الحساب الفلكي. التواريخ في ميقات كلها حسب هذا التقويم من ١٣٠٠ إلى ١٥٠٠ هـ.</p>
+          <h3>هل مواعيد رمضان والعيدين نهائية؟</h3>
+          <p>هي حسب تقويم أم القرى. بداية رمضان والعيدين تُعلن رسمياً برؤية الهلال، وقد تختلف يوماً.</p>
+        </div>
+        <nav aria-labelledby="quickTitle">
+          <h3 id="quickTitle">روابط سريعة</h3>
+          <ul class="quick">
+            <li><a href="today">التاريخ الهجري اليوم</a></li>
+            <li><a href="ramadan">متى رمضان؟</a></li>
+            <li><a href="eid-al-fitr">متى عيد الفطر؟</a></li>
+            <li><a href="eid-al-adha">متى عيد الأضحى؟</a></li>
+            <li><a href="national-day">متى اليوم الوطني؟</a></li>
+            <li><a href="founding-day">متى يوم التأسيس؟</a></li>
+            <li><a href="hijri/1448">التقويم الهجري ١٤٤٨</a></li>
+            <li><a href="gregorian/2027">تقويم ٢٠٢٧ بالهجري</a></li>
+            <li><a href="dates">كل التواريخ</a></li>
+          </ul>
+        </nav>
       </div>
     </section>
   </main>
